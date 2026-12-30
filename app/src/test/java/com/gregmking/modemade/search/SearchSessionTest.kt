@@ -26,7 +26,7 @@ class SearchSessionTest {
         wire.consumeAsFlow()
     }
 
-    private fun page(id: Int, name: String) = Page(id, name, "https://$name.example/")
+    private fun page(id: Int, name: String) = Page("web:$id", name, "https://$name.example/")
     private fun ask(question: String = "When?") { session.ask(question) { returned = it }; scope.runCurrent() }
     private fun comes(vararg found: Found) { found.forEach { wire.trySend(it) }; scope.runCurrent() }
     private fun ends(why: IOException? = null) { wire.close(why); scope.runCurrent() }
@@ -52,7 +52,7 @@ class SearchSessionTest {
         session.lookDeeper()
         scope.runCurrent()
         assertEquals(Effort.Deeper, effort)
-        assertEquals(listOf("When?", "Soon. [1]", DEEPER), said.map { it.text })
+        assertEquals(listOf("When?", "Soon.", DEEPER), said.map { it.text })
         comes(Found.Pages(listOf(page(1, "b"), page(2, "new"))), Found.Text("- **More:** yes. [2][1]"))
         ends()
         val turn = session.turns.single()
@@ -133,5 +133,54 @@ class SearchSessionTest {
         assertTrue(session.turns.isEmpty())
         assertFalse(session.isWorking)
         assertNull(returned)
+    }
+
+    @Test fun anErrorThatComesInAfterClearingOrStoppingChangesNothing() {
+        ask()
+        wire.close(IOException())
+        session.clear()
+        scope.runCurrent()
+        assertNull(returned)
+        assertNull(session.trouble)
+        var times = 0
+        session.ask("When?") { times++ }
+        scope.runCurrent()
+        wire.close(IOException())
+        session.stop()
+        scope.runCurrent()
+        assertEquals(1, times)
+        assertNull(session.trouble)
+    }
+
+    @Test fun aCloserLookThatWasCutShortCanBeTakenAgain() {
+        ask()
+        comes(Found.Text("Soon"))
+        ends()
+        session.lookDeeper()
+        scope.runCurrent()
+        comes(Found.Text("-"))
+        session.stop()
+        scope.runCurrent()
+        assertNull(session.turns.single().closer)
+        session.lookDeeper()
+        scope.runCurrent()
+        comes(Found.Text("- **More:** yes"))
+        ends(IOException())
+        val cut = session.turns.single().closer
+        assertEquals(Trouble.Offline, cut!!.trouble)
+        session.lookDeeper()
+        scope.runCurrent()
+        assertTrue(session.isWorking)
+        ends(IOException())
+        // The second try came to nothing, so the first stays.
+        assertEquals(cut, session.turns.single().closer)
+    }
+
+    @Test fun aFollowUpHearsEarlierAnswersWithoutTheirCitations() {
+        ask()
+        comes(Found.Pages(listOf(page(1, "a"))), Found.Text("Soon. [1]\n\nIt is **near**. [1]"))
+        ends()
+        ask("How soon?")
+        assertEquals("Soon.\n\nIt is near.", said[1].text)
     }
 }

@@ -12,7 +12,7 @@ enum class Trouble {
             e is PerplexityError -> when {
                 e.status == 402 || e.kind == Perplexity.NO_CREDIT -> Credit
                 e.status == 401 || e.status == 403 -> Key
-                e.status == 429 -> Busy
+                e.status == 429 || "rate_limit" in e.kind.orEmpty() -> Busy
                 else -> Service
             }
             // It was reached, and took too long.

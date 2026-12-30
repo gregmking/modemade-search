@@ -11,6 +11,7 @@ import com.gregmking.modemade.design.api.AnswerSource
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -22,6 +23,9 @@ class Part internal constructor(private val lead: Boolean, private val before: (
     var text by mutableStateOf("")
         internal set
     var isWorking by mutableStateOf(true)
+        internal set
+    /** It came to its end, rather than being stopped or breaking off. */
+    var isWhole by mutableStateOf(false)
         internal set
     /** Why it ended early, with what there was by then. */
     var trouble by mutableStateOf<Trouble?>(null)
@@ -38,7 +42,7 @@ class Part internal constructor(private val lead: Boolean, private val before: (
     /** The pages that weren't known before this part, by number. */
     val sources: List<AnswerSource> by derivedStateOf { (byId.values - before().toSet()).distinct() }
     val cited: List<AnswerSource> by derivedStateOf { citedIds(text).mapNotNull { byId[it] }.distinct() }
-    val blocks: List<AnswerBlock> by derivedStateOf { answerBlocks(text, lead) { byId[it] } }
+    val blocks: List<AnswerBlock> by derivedStateOf { answerBlocks(text, lead, isWhole) { byId[it] } }
 }
 
 /** A question and what came of it. */
@@ -76,7 +80,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     fun ask(question: String, onReturned: (String) -> Unit) {
         if (isWorking || question.isBlank()) return
         val turn = Turn(question.trim())
-        val talk = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first.text, it.closer?.text).joinToString("\n\n"))) } + Said(true, turn.question)
+        // Without citations: every search counts its pages anew.
+        val talk = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, turn.question)
         trouble = null
         all += turn
         run(turn.first, talk, Effort.First, empty = { why ->
@@ -86,22 +91,23 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         })
     }
 
-    /** Looks further into the last question. */
+    /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
         val turn = all.lastOrNull() ?: return
-        if (isWorking || turn.closer != null || turn.first.text.isBlank()) return
+        if (isWorking || turn.closer?.isWhole == true || turn.first.text.isBlank()) return
+        val before = turn.closer
         val part = turn.newCloser()
         turn.closer = part
         turn.deeperTrouble = null
-        run(part, listOf(Said(true, turn.question), Said(false, turn.first.text), Said(true, DEEPER)), Effort.Deeper, empty = { why ->
-            turn.closer = null
+        run(part, listOf(Said(true, turn.question), Said(false, turn.first.blocks.asText()), Said(true, DEEPER)), Effort.Deeper, empty = { why ->
+            turn.closer = before
             turn.deeperTrouble = why
         })
     }
 
     private fun run(part: Part, talk: List<Said>, effort: Effort, empty: (Trouble?) -> Unit) {
         isWorking = true
-        giveUp = { if (part.text.isBlank()) empty(null) }
+        giveUp = { if (part.blocks.isEmpty()) empty(null) }
         job = scope.launch {
             val why = try {
                 look(talk, effort).collect {
@@ -110,12 +116,15 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                         is Found.Text -> part.text += it.text
                     }
                 }
-                if (part.text.isBlank()) Trouble.Service else null
+                part.isWhole = true
+                if (part.blocks.isEmpty()) Trouble.Service else null
             } catch (e: IOException) {
                 Trouble.of(e)
             }
+            // An error can still come in after it was stopped or cleared, and is nobody's business then.
+            ensureActive()
             finish(part)
-            if (part.text.isBlank()) empty(why) else part.trouble = why
+            if (part.blocks.isEmpty()) empty(why) else part.trouble = why
         }
     }
 

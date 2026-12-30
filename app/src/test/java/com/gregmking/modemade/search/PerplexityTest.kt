@@ -1,13 +1,19 @@
 package com.gregmking.modemade.search
 
 import java.io.IOException
+import java.net.InetAddress
+import java.net.Socket
+import java.net.SocketAddress
+import java.net.SocketTimeoutException
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import okio.Buffer
 import org.json.JSONObject
 import org.junit.After
@@ -117,7 +123,7 @@ class PerplexityTest {
         val found = mutableListOf<Found>()
         val event = """{"type":"response.reasoning.search_results","results":[{"id":1,"title":"A","url":"javascript:alert(1)"},{"id":2,"title":null,"url":"https://www.example.com/a"},{"title":"No id","url":"https://example.com"}]}"""
         readEvents(Buffer().writeUtf8("data: $event\n\ndata: {\"type\":\"response.completed\"}\n\n")) { found += it }
-        assertEquals(listOf(Found.Pages(listOf(Page(2, "example.com", "https://www.example.com/a")))), found)
+        assertEquals(listOf(Found.Pages(listOf(Page("web:2", "example.com", "https://www.example.com/a")))), found)
     }
 
     @Test fun theInstructionsNameTheDayAndKeepTheRulesOverAnyWish() {
@@ -125,5 +131,46 @@ class PerplexityTest {
         assertTrue("Today is Wednesday, December 30, 2026. The local time is 07:50, time zone America/New_York." in text)
         assertTrue(text.endsWith("Use metric."))
         assertFalse("own instructions" in instructions(ZonedDateTime.now(), " "))
+    }
+
+    @Test fun aPageThatWasOpenedIsCountedApart() {
+        val found = mutableListOf<Found>()
+        val event = """{"type":"response.reasoning.fetch_url_results","contents":[{"title":"A","url":"https://example.com/a"}]}"""
+        readEvents(Buffer().writeUtf8("data: $event\n\ndata: $event\n\ndata: {\"type\":\"response.completed\"}\n\n")) { found += it }
+        assertEquals(listOf("page:1", "page:2"), found.flatMap { (it as Found.Pages).pages }.map { it.id })
+    }
+
+    @Test fun aKeyThatCannotBeSentIsRefused() = runBlocking {
+        for (key in listOf("a\nb", "a\u200bb", "a\u00a0b")) {
+            assertFalse(perplexity.accepts(key))
+            try { perplexity.ask(key, listOf(Said(true, "When?")), "", Effort.First).toList(); fail() } catch (e: IOException) { assertEquals(Trouble.Key, Trouble.of(e)) }
+        }
+        answer("{}")
+        assertTrue(perplexity.accepts(" key\n"))
+        assertEquals("Bearer key", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test fun troubleInsideTheStreamIsToldApart() {
+        answer("data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"type\":\"token_rate_limit_exceeded\",\"code\":429}}}\n\n")
+        assertEquals(Trouble.Busy, trouble())
+        answer("data: upstream error\n\n")
+        assertEquals(Trouble.Service, trouble())
+    }
+
+    @Test fun tooLongToConnectIsOfflineAndTooLongToAnswerIsNot() = runBlocking {
+        val sockets = object : SocketFactory() {
+            override fun createSocket() = object : Socket() {
+                override fun connect(endpoint: SocketAddress?, timeout: Int) = throw SocketTimeoutException()
+            }
+            override fun createSocket(host: String?, port: Int) = createSocket()
+            override fun createSocket(host: String?, port: Int, local: InetAddress?, localPort: Int) = createSocket()
+            override fun createSocket(host: InetAddress?, port: Int) = createSocket()
+            override fun createSocket(host: InetAddress?, port: Int, local: InetAddress?, localPort: Int) = createSocket()
+        }
+        val base = server.url("").toString().trimEnd('/')
+        suspend fun trouble(client: OkHttpClient) = try { Perplexity(base, client).accepts("key"); throw AssertionError("answered") } catch (e: IOException) { Trouble.of(e) }
+        assertEquals(Trouble.Offline, trouble(OkHttpClient.Builder().socketFactory(sockets).build()))
+        // Nothing is queued, so the server takes the call and never answers.
+        assertEquals(Trouble.Service, trouble(OkHttpClient.Builder().readTimeout(200, TimeUnit.MILLISECONDS).retryOnConnectionFailure(false).build()))
     }
 }

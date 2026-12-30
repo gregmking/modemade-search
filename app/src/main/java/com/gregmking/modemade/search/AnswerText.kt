@@ -7,56 +7,77 @@ import com.gregmking.modemade.design.api.AnswerSpan
 
 /**
  * An answer's text as blocks to show, at any moment of its arrival. [cited] gives the source for an id in the text;
- * one it doesn't know is left out. The [lead] is the first line, if it is a sentence.
+ * one it doesn't know is left out. The [lead] is the first line, if it is a sentence. A text that isn't [whole] may
+ * end in half a mark, which is kept out of sight.
  */
-internal fun answerBlocks(text: String, lead: Boolean, cited: (Int) -> AnswerSource?): List<AnswerBlock> {
+internal fun answerBlocks(text: String, lead: Boolean, whole: Boolean = true, cited: (String) -> AnswerSource?): List<AnswerBlock> {
     val blocks = mutableListOf<AnswerBlock>()
     val paragraph = StringBuilder()
     val points = mutableListOf<String>()
-    val plain = mutableListOf<String>()
-    fun flush() {
+    val rows = mutableListOf<List<String>>()
+    val code = mutableListOf<String>()
+    fun flush(open: Boolean = false) {
         if (paragraph.isNotEmpty()) {
-            val spans = spans(paragraph.toString(), cited)
+            val spans = spans(paragraph.toString(), open, cited)
             if (spans.isNotEmpty()) blocks += if (lead && blocks.isEmpty()) AnswerBlock.Lead(spans) else AnswerBlock.Paragraph(spans)
             paragraph.clear()
         }
-        val made = points.mapNotNull { point(it, cited) }
+        val made = points.mapIndexedNotNull { i, it -> point(it, open && i == points.lastIndex, cited) }
         if (made.isNotEmpty()) blocks += AnswerBlock.Points(made)
         points.clear()
-        if (plain.isNotEmpty()) blocks += AnswerBlock.Plain(plain.joinToString("\n"))
-        plain.clear()
+        if (rows.isNotEmpty()) blocks += AnswerBlock.Plain(table(rows))
+        rows.clear()
+        if (code.isNotEmpty()) blocks += AnswerBlock.Plain(code.joinToString("\n"))
+        code.clear()
     }
+    val lines = (if (whole) text else withoutHalfMarks(text)).lines()
     var fenced = false
-    for (line in withoutLoneEnd(text).lines()) {
+    var number = 0
+    /** Whether the line at [i] is a point with a number. A sentence can start with one too: "3. Januar 2027 ist …". */
+    fun counts(i: Int, n: Int) = when (n) {
+        1 -> lines.drop(i + 1).any { numberOf(it) == 2 } || !whole && !(lead && blocks.isEmpty() && paragraph.isEmpty())
+        else -> n == number + 1
+    }
+    for ((i, full) in lines.withIndex()) {
+        val line = if (fenced) full else full.replace(Quote, "")
         val words = line.trim()
-        val point = Point.find(line)
+        val fence = OneLineFence.matchEntire(words)
+        val n = numberOf(line)
+        val point = if (n == null) Bullet.find(line) else if (counts(i, n)) Number.find(line) else null
         when {
+            !fenced && fence != null -> { flush(); blocks += AnswerBlock.Plain(fence.groupValues[1].trim()) }
             words.startsWith("```") -> { flush(); fenced = !fenced }
-            fenced -> plain += line
+            fenced -> code += line
             words.startsWith("|") -> {
-                if (plain.isEmpty()) flush()
-                if (!words.all { it in "|-: " }) plain += words.trim('|').split('|').joinToString("   ") { cell -> words(spans(cell, { null })) }
+                if (rows.isEmpty()) flush()
+                // The second row only draws a line.
+                if (rows.size != 1 || !words.all { it in "|-: " }) rows += words.removePrefix("|").removeSuffix("|").split('|').map(::plain)
             }
             words.isEmpty() -> if (points.isEmpty()) flush()
-            words.startsWith("#") -> { flush(); words(spans(words.trimStart('#'), cited)).let { if (it.isNotEmpty()) blocks += AnswerBlock.Heading(it) } }
-            point != null -> { if (points.isEmpty()) flush(); points += line.substring(point.range.last + 1) }
+            Divider.matches(words) -> flush()
+            Hashes.containsMatchIn(words) -> { flush(); plain(words.replace(Hashes, "")).let { if (it.isNotEmpty()) blocks += AnswerBlock.Heading(it) } }
+            point != null -> {
+                if (points.isEmpty()) flush()
+                points += line.substring(point.range.last + 1)
+                if (n != null) number = n
+            }
             // The rest of a point stands under it, further in.
             points.isNotEmpty() && line[0].isWhitespace() -> points[points.lastIndex] += " $words"
             else -> {
-                if (points.isNotEmpty() || plain.isNotEmpty()) flush()
+                if (points.isNotEmpty() || rows.isNotEmpty()) flush()
                 if (paragraph.isNotEmpty()) paragraph.append(' ')
                 paragraph.append(words)
                 // The first line stands alone, whether or not an empty one follows.
-                if (lead && blocks.isEmpty() && '\n' in text.trimStart()) flush()
+                if (lead && blocks.isEmpty() && '\n' in text.trimStart()) flush(open = !whole && i == lines.lastIndex)
             }
         }
     }
-    flush()
+    flush(open = !whole)
     return blocks
 }
 
-/** The ids in a text, in the order they first come up. */
-internal fun citedIds(text: String): List<Int> = Cite.findAll(text).flatMap { ids(it) }.distinct().toList()
+/** The ids that an answer cites, in the order they first come up. A number in code is not one. */
+internal fun citedIds(text: String): List<String> = buildList { answerBlocks(text, lead = false) { add(it); null } }.distinct()
 
 /** An answer to paste somewhere else: its words, without marks or citations. */
 internal fun List<AnswerBlock>.asText(): String = joinToString("\n\n") { block ->
@@ -69,50 +90,117 @@ internal fun List<AnswerBlock>.asText(): String = joinToString("\n\n") { block -
     }
 }
 
-private val Point = Regex("""^\s*(?:[-*•]|\d{1,2}[.)])\s+""")
+private val Quote = Regex("""^\s*(?:>\s?)+""")
+private val OneLineFence = Regex("""```([^`]+)```""")
+private val Divider = Regex("""([-*_])(?:\s*\1){2,}""")
+private val Hashes = Regex("""^#{1,6}\s+""")
+private val Bullet = Regex("""^\s*[-*•]\s+""")
+private val Number = Regex("""^\s*(\d{1,2})[.)]\s+""")
 private val Label = Regex("""^\*\*([^*]{1,60}?)(?::\*\*|\*\*:)\s*""")
-private val Cite = Regex("""\[(?:web:)?\d{1,3}(?:\s*,\s*(?:web:)?\d{1,3})*]""")
-private val Marks = Regex("""`([^`]+)`|\*\*|__|(?<![\w*])\*(?=\S)|(?<=\S)\*(?![\w*])|\[([^\[\]]+)]\([^()\s]*\)|""" + Cite.pattern)
+
+private const val Id = """(?:web:|page:)?\d{1,3}"""
+private const val Ids = """$Id(?:\s*,\s*$Id)*"""
+/** An address may have a pair of brackets in it, as Wikipedia's do. */
+private const val Address = """(?:[^()\s]|\([^()\s]*\))*"""
+
+/** What the marks around words look like. With [end], the last pair may still miss its second half. */
+private fun marks(end: String) = Regex(
+    """`([^`]+)(?:`$end)""" +
+        """|\[(\[$Ids]|[^\[\]]+)]\($Address(?:\s+"[^"]*")?\)""" +
+        """|\[($Ids)]""" +
+        """|(?<![0-9)*])\*\*(\*?(?=\S).+?)(?:(?<=\S)\*\*(?!\*)$end)""" +
+        """|(?<![\w_])__((?=\S).+?)(?:(?<=\S)__(?!\w)$end)""" +
+        """|(?<![\w*)])\*((?=\S)[^*]+?)(?:(?<=\S)\*(?![\w*])$end)""",
+)
+private val Marks = marks("")
+private val OpenMarks = marks("|$")
+
 /** Half of a mark, at the end of what has arrived: it would show for a moment and then turn into something else. */
-private val LoneEnd = Regex("""(?:\[(?:web:|web|we|w)?[\d,\s]{0,8}|\*{1,2}|\n\s*(?:[-*•#]+|\d{1,2}[.)]?)\s*)$""")
+private val HalfMark = Regex(
+    """(?:\[?\[[^\[\]\n]*""" +
+        """|\[[^\[\]\n]*]\($Address(?:\([^()\s]*)?""" +
+        """|\[(?!$Ids])[^\[\]\n]*]""" +
+        """|\*{1,3}|_{1,2}|(?<!`)`{1,2}""" +
+        """|(?:^|\n)\s*(?:[-*•#>]+|\d{1,2}[.)]?)\s*)$""",
+)
 
-private fun withoutLoneEnd(text: String) = text.trimEnd('\n').replace(LoneEnd, "")
-
-private fun ids(cite: MatchResult) = Regex("""\d+""").findAll(cite.value).map { it.value.toInt() }
-
-private fun point(text: String, cited: (Int) -> AnswerSource?): AnswerPoint? {
-    val label = Label.find(text)
-    val spans = spans(if (label == null) text else text.substring(label.range.last + 1), cited)
-    return if (label == null && spans.isEmpty()) null else AnswerPoint(label?.groupValues?.get(1)?.trim(), spans)
+private fun withoutHalfMarks(text: String): String {
+    var left = text.trimEnd('\n')
+    while (true) left = left.replace(HalfMark, "").also { if (it == left) return it }
 }
 
-private fun spans(text: String, cited: (Int) -> AnswerSource?): List<AnswerSpan> {
+private fun numberOf(line: String) = Number.find(line)?.groupValues?.get(1)?.toInt()
+
+private fun ids(text: String) = Regex(Id).findAll(text).map { if (':' in it.value) it.value else "web:${it.value}" }
+
+private fun point(text: String, open: Boolean, cited: (String) -> AnswerSource?): AnswerPoint? {
+    val match = Label.find(text) ?: return spans(text, open, cited).let { if (it.isEmpty()) null else AnswerPoint(null, it) }
+    val label = spans(match.groupValues[1], false, cited)
+    return AnswerPoint(words(label), label.filterIsInstance<AnswerSpan.Cite>() + spans(text.substring(match.range.last + 1), open, cited))
+}
+
+/** Every column as wide as its widest cell. */
+private fun table(rows: List<List<String>>): String {
+    val widths = List(rows.maxOf { it.size }) { column -> rows.maxOf { it.getOrElse(column) { "" }.length } }
+    return rows.joinToString("\n") { row -> row.mapIndexed { column, cell -> cell.padEnd(widths[column]) }.joinToString("   ").trimEnd() }
+}
+
+private fun spans(text: String, open: Boolean, cited: (String) -> AnswerSource?): List<AnswerSpan> {
     val spans = mutableListOf<AnswerSpan>()
-    var strong = false
-    fun words(part: String, code: Boolean = false) {
+    // A citation was left out just before.
+    var gap = false
+    fun words(part: String, strong: Boolean, code: Boolean = false) {
         if (part.isEmpty()) return
         val last = spans.lastOrNull()
-        if (last is AnswerSpan.Words && last.strong == strong && last.code == code) spans[spans.lastIndex] = last.copy(text = last.text + part)
+        if (last is AnswerSpan.Words && last.strong == strong && last.code == code) spans[spans.lastIndex] = last.copy(text = if (gap) closed(last.text, part) else last.text + part)
         else spans += AnswerSpan.Words(part, strong, code)
+        gap = false
     }
-    var at = 0
-    val line = text.trim()
-    for (mark in Marks.findAll(line)) {
-        words(line.substring(at, mark.range.first))
-        at = mark.range.last + 1
-        val (code, link) = mark.destructured
-        when {
-            code.isNotEmpty() -> words(code, code = true)
-            link.isNotEmpty() -> words(link)
-            mark.value == "**" || mark.value == "__" -> strong = !strong
-            mark.value[0] == '[' -> for (source in ids(mark).mapNotNull(cited)) {
-                // The same page twice in a row says nothing new.
-                if ((spans.lastOrNull() as? AnswerSpan.Cite)?.source != source) spans += AnswerSpan.Cite(source)
+    fun cite(ids: String): Boolean {
+        val sources = ids(ids).mapNotNull(cited).toList()
+        // The same page twice in a row says nothing new.
+        for (source in sources) if ((spans.lastOrNull() as? AnswerSpan.Cite)?.source != source) spans += AnswerSpan.Cite(source)
+        return sources.isNotEmpty()
+    }
+    fun read(line: String, strong: Boolean) {
+        var at = 0
+        for (mark in (if (open) OpenMarks else Marks).findAll(line)) {
+            words(line.substring(at, mark.range.first), strong)
+            at = mark.range.last + 1
+            val (code, link, ids, bold, bold2, slanted) = mark.destructured
+            when {
+                code.isNotEmpty() -> words(code, strong, code = true)
+                link.isNotEmpty() -> if (!IdsOnly.matches(link) || !cite(link)) words(link.trim('[', ']'), strong)
+                ids.isNotEmpty() -> if (!cite(ids)) gap = true
+                bold.isNotEmpty() || bold2.isNotEmpty() -> read(bold + bold2, true)
+                else -> read(slanted, strong)
             }
         }
+        words(line.substring(at), strong)
     }
-    words(line.substring(at))
-    return spans.filterNot { it is AnswerSpan.Words && it.text.isBlank() }
+    read(text.trim(), false)
+    // A space matters between two pieces of text, but not beside a citation.
+    return spans.filterIndexed { i, span -> span !is AnswerSpan.Words || span.text.isNotBlank() || spans.getOrNull(i - 1) is AnswerSpan.Words && spans.getOrNull(i + 1) is AnswerSpan.Words }
 }
 
-private fun words(spans: List<AnswerSpan>) = spans.filterIsInstance<AnswerSpan.Words>().joinToString("") { it.text }.replace(Regex(" +(?=[.,;:!?]|$)"), "").trim()
+private val IdsOnly = Regex("""\[?$Ids]?""")
+private val Stop = Regex("""^[.,;:!?]+(?=\s|$)""")
+
+/** Two pieces of text without the citation that stood between them, and without the space it had to itself. */
+private fun closed(before: String, after: String) = when {
+    before.isNotEmpty() && !before.last().isWhitespace() -> before + after
+    Stop.containsMatchIn(after) -> before.trimEnd() + after
+    else -> before + after.trimStart()
+}
+
+private fun words(spans: List<AnswerSpan>): String {
+    var text = ""
+    var gap = false
+    for (span in spans) when (span) {
+        is AnswerSpan.Cite -> gap = true
+        is AnswerSpan.Words -> { text = if (gap) closed(text, span.text) else text + span.text; gap = false }
+    }
+    return text.trim()
+}
+
+private fun plain(text: String) = words(spans(text, false) { null })

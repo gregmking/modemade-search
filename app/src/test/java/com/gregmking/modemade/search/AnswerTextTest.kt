@@ -13,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AnswerTextTest {
     private val sources = (1..9).associateWith { AnswerSource(it, "Title $it", "site$it", "https://example.com/$it") }
-    private fun read(text: String, lead: Boolean = true) = answerBlocks(text, lead) { sources[it] }
+    private fun read(text: String, lead: Boolean = true) = answerBlocks(text, lead) { sources[it.removePrefix("web:").toIntOrNull()] }
     private fun words(text: String, strong: Boolean = false, code: Boolean = false) = AnswerSpan.Words(text, strong, code)
     private fun cite(id: Int) = AnswerSpan.Cite(sources.getValue(id))
 
@@ -44,7 +44,7 @@ class AnswerTextTest {
 
     @Test fun codeAndTablesKeepTheirColumns() {
         assertEquals(AnswerBlock.Plain("val a = 1\n  b"), read("```kotlin\nval a = 1\n  b\n```").single())
-        assertEquals(AnswerBlock.Plain("Name   Size\nA   1"), read("| Name | Size |\n|---|:--|\n| A | 1 [2] |").single())
+        assertEquals(AnswerBlock.Plain("Name   Size\nA      1"), read("| Name | Size |\n|---|:--|\n| A | 1 [2] |").single())
     }
 
     @Test fun headingsAndNumberedPoints() {
@@ -59,12 +59,56 @@ class AnswerTextTest {
             val text = StringBuilder()
             readEvents(okio.Buffer().writeUtf8(recorded(name))) { if (it is Found.Text) text.append(it.text) }
             text.toString()
-        } + "Yes.\n\nIt is. [1, 3]\n\n- **One:** two [web:4]\n- **Three:** four"
+        } + "Yes.\n\nIt is. [1, 3]\n\n- **One:** two [web:4]\n- **Three:** four" + "- See [the guide](https://example.com/a_(b)) for `git stash`. [web:1, web:2]\n\n> Quoted\n\n---\n\n```npm install```\nDone."
         for (text in texts) for (end in 0..text.length) {
-            val shown = answerBlocks(text.substring(0, end), true) { sources[1] }.asText()
-            assertFalse("“${shown.takeLast(30)}” at $end", shown.contains('*') || shown.contains('['))
+            val shown = answerBlocks(text.substring(0, end), true, whole = false) { sources[1] }.asText()
+            assertFalse("“${shown.takeLast(30)}” at $end", shown.any { it in "*[`>" } || shown.lines().any { it == "-" || it == "--" })
         }
     }
 
-    @Test fun idsInTheOrderOfTheText() = assertEquals(listOf(17, 18, 2), citedIds("a [17][18] b [web:2, 17]"))
+    @Test fun idsInTheOrderOfTheText() = assertEquals(listOf("web:17", "web:18", "web:2", "page:1"), citedIds("a [17][18] b [web:2, 17] `items[3]` [page:1]\n```\nitems[4]\n```"))
+
+    private fun copied(text: String) = read(text).asText()
+
+    @Test fun aNumberAtTheStartOfASentenceStays() {
+        assertEquals(AnswerBlock.Lead(listOf(words("3. Januar 2027 ist der Höhepunkt."))), read("3. Januar 2027 ist der Höhepunkt.").single())
+        assertTrue(read("1. Januar 2027.")[0] is AnswerBlock.Lead)
+        assertEquals(2, (read("1. One\n2. Two").single() as AnswerBlock.Points).points.size)
+        assertEquals("The total is:\n\n42", copied("The total is:\n\n42"))
+        assertTrue(read("#1 on the chart is Song X. [1]").single() is AnswerBlock.Lead)
+    }
+
+    @Test fun signsThatAreNoMarksStay() {
+        for (text in listOf("2*(3+4) = 14", "(3+4)*2 = 14", "2**10 = 1024 and 3**2 = 9", "All *.txt and *.md files", "snake_case__name")) assertEquals(text, copied(text))
+        assertEquals("bold and slanted, both.", copied("**bold** and *slanted*, ***both***."))
+    }
+
+    @Test fun spacesBetweenWordsStayAndThoseOfACitationGo() {
+        assertEquals("Use git status", copied("Use `git` `status`"))
+        assertEquals("Paris France", copied("**Paris** **France**"))
+        assertEquals("Edit the .env file and install .NET 10", copied("Edit the .env file and install .NET 10"))
+        assertEquals("Go out after midnight. Stay until dawn.", copied("Go out after midnight. [1] Stay until dawn. [2]"))
+        assertEquals("It is so.", copied("It is so [1]."))
+        assertEquals("One two.", copied("One [44] two [45]."))
+    }
+
+    @Test fun linksAndTheirAddresses() {
+        assertEquals("Mercury is the closest planet.", copied("[Mercury](https://en.wikipedia.org/wiki/Mercury_(planet)) is the closest planet."))
+        assertEquals(listOf(words("On January 3 "), cite(1), words(".")), (read("On January 3 [1](https://example.com).").single() as AnswerBlock.Lead).text)
+        assertEquals("In 1999", copied("In [1999](https://example.com)"))
+    }
+
+    @Test fun aLabelIsWordsOnly() {
+        val points = (read("- **Use `git stash`:** keeps your changes\n- **Peak [1]:** January 3").single() as AnswerBlock.Points).points
+        assertEquals(listOf("Use git stash", "Peak"), points.map { it.label })
+        assertEquals(listOf(cite(1), words("January 3")), points[1].text)
+    }
+
+    @Test fun fencesDividersAndQuotes() {
+        val blocks = read("Run this:\n```npm install```\nThen restart. [1]\n\n---\n\n> It is brief.")
+        assertEquals(AnswerBlock.Plain("npm install"), blocks[1])
+        assertEquals("Run this:\n\nnpm install\n\nThen restart.\n\nIt is brief.", blocks.asText())
+    }
+
+    @Test fun aTableKeepsItsEmptyCells() = assertEquals(AnswerBlock.Plain("A      B   C\nlong       3\n-      -   -"), read("| A | B | C |\n|---|---|---|\n| long | | 3 |\n| - | - | - |").single())
 }
