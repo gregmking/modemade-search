@@ -2,5 +2,6 @@ package com.gregmking.modemade.search
 
 import com.gregmking.modemade.design.api.UiSlot
 
-/** This look opens the page with words alone, and has both of its buttons at the bottom. */
+/** This look opens its pages with words alone, and has both buttons at the bottom. */
+internal val ChoicePicture: UiSlot? = null
 internal val KeyPicture: UiSlot? = null

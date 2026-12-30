@@ -40,16 +40,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val KEYS = "https://console.perplexity.ai"
-
-/** The key is never shown again once it is kept, and never goes into saved state. */
+/**
+ * The key for one [provider]. It is never shown again once it is kept, and never goes into saved state. Whoever had none before
+ * has been connected in order to answer; a new key for one that had says nothing about that.
+ */
 @Composable
-internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> Boolean, onSaved: () -> Unit, onDone: () -> Unit) {
+internal fun ConnectPage(provider: Provider, settings: Settings, onChanged: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val autofill = LocalAutofillManager.current
     val field = remember { TextFieldState() }
-    var stored by remember { mutableStateOf(settings.hasKey) }
+    var stored by remember { mutableStateOf(settings.hasKey(provider)) }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
 
@@ -61,20 +62,20 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
         scope.launch {
             val key = field.text.toString()
             problem = try {
-                if (!accepts(key)) R.string.key_refused
-                else if (withContext(Dispatchers.IO) { settings.saveKey(key) }) null
-                else R.string.key_not_kept
+                provider.check(key)
+                val isKept = withContext(Dispatchers.IO) { settings.saveKey(provider, key) && (stored || settings.choose(provider)) }
+                if (isKept) null else R.string.key_not_kept
             } catch (e: IOException) {
                 when (Trouble.of(e)) {
                     Trouble.Offline -> R.string.key_offline
                     Trouble.Credit -> R.string.key_no_credit
                     Trouble.Key -> R.string.key_refused
-                    Trouble.Busy, Trouble.Service -> R.string.key_unknown
+                    else -> R.string.key_unknown
                 }
             }
             busy = false
             if (problem == null) {
-                onSaved()
+                onChanged()
                 onDone()
             } else autofill?.cancel() // Or a password manager offers to keep a key that doesn't work.
         }
@@ -82,19 +83,20 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
 
     val inset = Modemade.tokens.spacing.textInset
     val go = LabeledAction(stringResource(R.string.go_on), ::connect, enabled = !busy && (stored || field.text.isNotBlank()))
-    val getKey = LabeledAction(stringResource(R.string.get_key), { context.openWeb(KEYS) })
+    val getKey = LabeledAction(stringResource(R.string.get_key), { context.openWeb(provider.keys) })
     // An empty aside keeps the title on the page, under the picture.
-    AppPage(stringResource(R.string.connect_title), stringResource(R.string.back), onDone, above = KeyPicture, aside = {},
+    AppPage(stringResource(R.string.connect_title, provider.name), stringResource(R.string.back), onDone, above = KeyPicture, aside = {},
         foot = { AppActionPair(go, getKey.takeIf { KeyPicture == null }) }) {
-        AppText(stringResource(R.string.connect_detail), Modifier.padding(horizontal = inset), tone = TextTone.Secondary)
+        AppText(stringResource(R.string.connect_detail, provider.company), Modifier.padding(horizontal = inset), tone = TextTone.Secondary)
         Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-            AppTextField(field, stringResource(R.string.key_label), secret = true, error = problem?.let { stringResource(it) }, enabled = !busy, onKeyboardAction = ::connect,
+            AppTextField(field, stringResource(R.string.key_label, provider.name), secret = true, error = problem?.let { stringResource(it, provider.company) }, enabled = !busy, onKeyboardAction = ::connect,
                 placeholder = stringResource(if (stored) R.string.key_kept else R.string.key_paste))
             if (problem == null) Row(Modifier.padding(horizontal = inset).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 if (busy) AppBusyMark(size = 20.dp)
-                AppText(stringResource(if (busy) R.string.key_checking else R.string.key_note), role = TextRole.Supporting, tone = TextTone.Secondary)
+                AppText(stringResource(if (busy) R.string.key_checking else R.string.key_note, provider.company), role = TextRole.Supporting, tone = TextTone.Secondary)
             }
         }
+        provider.hint?.let { AppText(stringResource(it), Modifier.padding(horizontal = inset), TextRole.Supporting, TextTone.Secondary) }
         Column {
             val lined = Modifier.offset(x = inset - Modemade.tokens.spacing.textButtonInset)
             if (KeyPicture != null) Row(lined, verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +104,8 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
                 AppSymbol(UiSymbol.OpenLink, modifier = Modifier.offset(x = -Modemade.tokens.spacing.textButtonInset + 8.dp).size(18.dp), tint = Modemade.tokens.colors.accent)
             }
             if (stored) AppButton(stringResource(R.string.key_remove), {
-                stored = !settings.removeKey()
+                stored = !settings.removeKey(provider)
+                if (!stored) onChanged()
                 problem = if (stored) R.string.key_not_removed else null
             }, lined, ButtonKind.Text, !busy)
         }

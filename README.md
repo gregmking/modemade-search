@@ -2,7 +2,7 @@
 
 **Ask anything, get an answer, and leave nothing behind.**
 
-Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Perplexity API key.
+Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Claude or Perplexity API key.
 
 There is no release yet. Until there is, you can [build it yourself](#build-it-yourself).
 
@@ -29,11 +29,14 @@ It comes in two versions with the same features. One follows Google's Material 3
 
 ## Your key
 
-You need a [Perplexity API key](https://console.perplexity.ai). Perplexity charges your account for each question.
+You choose who answers when you first open Search, and can change it later in Settings. Either way you need a key, and your account there is charged for each question:
+
+- **Claude:** a [Claude API key](https://platform.claude.com/keys/api-keys) that belongs to one workspace. The Claude Max plan includes [monthly API credit](https://support.claude.com/en/articles/17154008), which you claim on claude.ai first.
+- **Perplexity:** a [Perplexity API key](https://console.perplexity.ai).
 
 ## Privacy
 
-There are no accounts, ads or analytics. Your questions go from your phone to Perplexity, which may keep them. On the phone they live only in memory: closing the panel erases them, and leaving it does so after 2 minutes, or up to 10 while you read a source. The [privacy notes](PRIVACY.md) say what is sent and what is kept.
+There are no accounts, ads or analytics. Your questions go from your phone to the company you chose, which may keep them. On the phone they live only in memory: closing the panel erases them, and leaving it does so after 2 minutes, or up to 10 while you read a source. The [privacy notes](PRIVACY.md) say what is sent and what is kept.
 
 ## Build it yourself
 
@@ -49,4 +52,4 @@ This needs JDK 21 and Android SDK 37.2. `material` is the Pixel look. The [contr
 
 [Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Shared design system](https://github.com/gregmking/modemade-ui)
 
-[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Google, Nothing or Perplexity.
+[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Anthropic, Google, Nothing or Perplexity.

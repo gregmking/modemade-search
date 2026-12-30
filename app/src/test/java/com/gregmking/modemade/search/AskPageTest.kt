@@ -79,7 +79,7 @@ class AskPageTest {
     private fun keep(name: String) { rule.waitForIdle(); rule.onRoot().captureToImage().asAndroidBitmap().keep(name) }
 
     private fun open(withKey: Boolean = true) {
-        if (withKey) assertTrue(app.settings.saveKey("key"))
+        if (withKey) app.connect()
         opened = ActivityScenario.launch(SearchActivity::class.java)
     }
     private fun answers(body: String = recorded("first"), code: Int = 200, change: MockResponse.Builder.() -> Unit = {}) =
@@ -144,14 +144,14 @@ class AskPageTest {
         open()
         answers("""{"error":{"type":"invalid_api_key"}}""", 401)
         ask()
-        waitFor(text(R.string.refused))
+        waitFor(text(R.string.refused, "Perplexity"))
         node(R.string.check_key).performClick()
         rule.waitForIdle()
         opened!!.onActivity { assertEquals(SettingsActivity::class.java.name, shadowOf(it).nextStartedActivityForResult.intent.component!!.className) }
         // With a new key nothing is wrong any more.
-        opened!!.onActivity { app.session.keyChanged() }
+        opened!!.onActivity { app.session.providerChanged() }
         rule.waitForIdle()
-        node(R.string.refused).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.refused, "Perplexity")).assertDoesNotExist()
     }
 
     @Test fun `taking the key away erases what was asked`() {
@@ -159,9 +159,9 @@ class AskPageTest {
         answers()
         ask()
         waitForAnswer()
-        app.settings.removeKey()
+        app.settings.removeKey(app.perplexity)
         opened!!.onActivity {
-            (it as SearchActivity).openSettings(atKey = true)
+            (it as SearchActivity).openSettings(Place.Key)
             shadowOf(it).receiveResult(shadowOf(it).nextStartedActivityForResult.intent, SettingsActivity.LEFT, Intent())
             assertTrue(it.isFinishing)
         }
@@ -174,7 +174,7 @@ class AskPageTest {
         ask()
         waitFor(text(R.string.searching))
         field.performTextInput("and in")
-        waitFor(text(R.string.service))
+        waitFor(text(R.string.service, "Perplexity"))
         rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
         answers()
         node(R.string.try_again).performClick()
@@ -274,32 +274,13 @@ class AskPageTest {
         }
     }
 
-    private fun setUp(look: String) {
-        opened = ActivityScenario.launch(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, true))
-        node(R.string.go_on).assertIsNotEnabled()
-        keep("connect-$look")
-        answers("""{"error":{"type":"invalid_api_key"}}""", 401)
-        field.performTextInput("wrong")
-        node(R.string.go_on).performClick()
-        waitFor(text(R.string.key_refused))
-        keep("connect-refused-$look")
-        assertFalse(app.settings.hasKey)
-        answers("{}")
-        node(R.string.go_on).performClick()
-        until { app.settings.hasKey }
-        assertEquals("wrong", app.settings.key)
-        assertFalse("wrong" in app.getSharedPreferences("search", 0).all.values.joinToString())
-    }
-    @Test fun `a key is checked before it is kept, in light`() = setUp("light")
-    @Test @Config(qualifiers = "+night") fun `a key is checked before it is kept, in the dark`() = setUp("dark")
-
     @Test fun `a key can be taken away`() {
-        app.settings.saveKey("key")
-        opened = ActivityScenario.launch(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, true))
+        app.connect()
+        opened = ActivityScenario.launch(SettingsActivity.intent(app, Place.Key))
         node(R.string.key_remove).performClick()
         rule.waitForIdle()
-        assertFalse(app.settings.hasKey)
-        assertEquals("", app.settings.key)
+        assertFalse(app.settings.hasKey(app.perplexity))
+        assertEquals("", app.settings.key(app.perplexity))
         node(R.string.key_remove).assertDoesNotExist()
     }
 

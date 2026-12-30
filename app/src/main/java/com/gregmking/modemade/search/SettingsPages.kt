@@ -44,26 +44,43 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Each with the one Back leads to. */
-private enum class Place(val up: Place?) { Settings(null), Wishes(Settings), Key(Settings), Licenses(Settings), License(Licenses) }
+internal enum class Place(val up: Place?) { Choice(null), Settings(null), Wishes(Settings), Providers(Settings), Key(Providers), Licenses(Settings), License(Licenses) }
 
-/** [atKey] opens the page for the key alone. */
+/** They open at [start]. [onChanged] is called when another key or provider is in use, or none is any more. */
 @Composable
-internal fun SettingsPages(app: SearchApp, atKey: Boolean, onNewKey: () -> Unit, onDone: () -> Unit) {
+internal fun SettingsPages(app: SearchApp, start: Place, onChanged: () -> Unit, onDone: () -> Unit) {
     val settings = app.settings
-    var place by rememberSaveable { mutableStateOf(if (atKey) Place.Key else Place.Settings) }
+    var place by rememberSaveable { mutableStateOf(start) }
+    /** Whose key it is about. */
+    var keyOf by rememberSaveable { mutableStateOf(app.provider?.id) }
     var license by rememberSaveable { mutableIntStateOf(0) }
     // Null until they are read. They never go into saved state.
     var wishes by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(settings) { wishes = withContext(Dispatchers.IO) { settings.wishes } }
-    val up = place.up.takeIf { !atKey }
+    fun upFrom(at: Place) = if (at == start) null else if (at == Place.Key && start == Place.Choice) start else at.up
+    val up = upFrom(place)
     // Only from the page that is there: one on its way out can still be tapped.
     fun leave(from: Place) { if (from == place) if (up == null) onDone() else place = up }
-    AppPages(place, { from, to -> if (from.up == to || from.up?.up == to) PageMove.Close else PageMove.Open }, back = up, onBack = { leave(place) }) { shown ->
+    fun openKey(provider: Provider) {
+        keyOf = provider.id
+        place = Place.Key
+    }
+    AppPages(place, { from, to -> if (generateSequence(from, ::upFrom).drop(1).contains(to)) PageMove.Close else PageMove.Open }, back = up, onBack = { leave(place) }) { shown ->
         val back = { leave(shown) }
         when (shown) {
-            Place.Settings -> SettingsPage(settings, wishes, { if (place == shown) place = it }, back)
+            Place.Choice -> ChoicePage(app) {
+                if (place != shown) return@ChoicePage
+                if (!settings.hasKey(it)) openKey(it)
+                else if (settings.choose(it)) {
+                    onChanged()
+                    onDone()
+                }
+            }
+            Place.Settings -> SettingsPage(settings, app.provider?.name, wishes, { if (place == shown) place = it }, back)
             Place.Wishes -> WishesPage(settings, wishes, { wishes = it }, back)
-            Place.Key -> ConnectPerplexity(settings, app.perplexity::accepts, onNewKey, back)
+            Place.Providers -> ProvidersPage(app, onChanged, { if (place == shown) openKey(it) }, back)
+            // Someone who connects the one they chose is done choosing.
+            Place.Key -> app.providers.find { it.id == keyOf }?.let { ConnectPage(it, settings, onChanged) { if (start == Place.Choice && app.provider != null) onDone() else back() } }
             Place.Licenses -> LicensesPage({ license = it; place = Place.License }, back)
             Place.License -> LicensePage(license, back)
         }
@@ -71,7 +88,7 @@ internal fun SettingsPages(app: SearchApp, atKey: Boolean, onNewKey: () -> Unit,
 }
 
 @Composable
-private fun SettingsPage(settings: Settings, wishes: String?, go: (Place) -> Unit, onDone: () -> Unit) = AppPage(stringResource(R.string.settings_title), stringResource(R.string.back), onDone) {
+private fun SettingsPage(settings: Settings, provider: String?, wishes: String?, go: (Place) -> Unit, onDone: () -> Unit) = AppPage(stringResource(R.string.settings_title), stringResource(R.string.back), onDone) {
     val context = LocalContext.current
     var isAssistant by remember { mutableStateOf(isAssistant(context)) }
     var hasWidget by remember { mutableStateOf(AskWidget.isPlaced(context)) }
@@ -101,7 +118,7 @@ private fun SettingsPage(settings: Settings, wishes: String?, go: (Place) -> Uni
     AppSection(stringResource(R.string.privacy))
     AppRowGroup(
         { Setting(it, R.string.leaving, stringResource(R.string.leaving_about), UiSymbol.History, SettingTone.Green, onClick = null) },
-        { Setting(it, R.string.perplexity, stringResource(if (settings.hasKey) R.string.connected else R.string.not_connected), UiSymbol.Key, SettingTone.Accent) { go(Place.Key) } },
+        { Setting(it, R.string.provider, provider ?: stringResource(R.string.not_connected), UiSymbol.Search, SettingTone.Accent) { go(Place.Providers) } },
         { Setting(it, R.string.licenses, stringResource(R.string.licenses_about), UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } },
     )
 }

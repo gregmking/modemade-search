@@ -15,13 +15,21 @@ import kotlinx.coroutines.withContext
 /** Holds the search someone is at, and what is being typed, in memory only. They outlast a turn of the phone, but not the app. */
 open class SearchApp : Application() {
     internal open val vault get() = Vault.device
-    internal open val perplexity by lazy { Perplexity() }
+    /** Everyone there is to choose from, by name. */
+    internal open val providers: List<Provider> by lazy { listOf(Claude(), Perplexity()) }
     internal val settings by lazy { Settings(this, vault) }
+    /** Who answers. Null until someone has chosen, and while there is no key for the one they chose. */
+    internal val provider get() = providers.find { it.id == settings.choice && settings.hasKey(it) }
+    /** Who got the last question. By the time something is wrong with it, someone may have chosen another. */
+    internal var asked by mutableStateOf<Provider?>(null)
+        private set
     internal val session by lazy {
         SearchSession(MainScope()) { talk, effort ->
             flow {
-                val (key, wishes) = withContext(Dispatchers.IO) { settings.key to settings.wishes }
-                emitAll(perplexity.ask(key, talk, instructions(ZonedDateTime.now(), wishes), effort))
+                val provider = provider ?: throw Refused(Trouble.Key)
+                asked = provider
+                val (key, wishes) = withContext(Dispatchers.IO) { settings.key(provider) to settings.wishes }
+                emitAll(provider.ask(key, talk, instructions(ZonedDateTime.now(), provider.citing, wishes), effort))
             }
         }
     }

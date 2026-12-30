@@ -51,8 +51,14 @@ class SettingsTest {
     private val app get() = RuntimeEnvironment.getApplication() as TestApp
     private var opened: ActivityScenario<out Activity>? = null
 
-    @Before fun connect() = assertTrue(app.settings.saveKey("key"))
-    @After fun stop() { opened?.close() }
+    @Before fun connect() {
+        app.server.start()
+        app.connect()
+    }
+    @After fun stop() {
+        opened?.close()
+        app.server.close()
+    }
 
     private fun text(id: Int, vararg with: Any) = app.getString(id, *with)
     private fun node(id: Int) = rule.onNodeWithText(text(id))
@@ -65,7 +71,7 @@ class SettingsTest {
         shadowOf(AppWidgetManager.getInstance(app)).setRequestPinAppWidgetSupported(true)
         open()
         waitFor { rule.onAllNodesWithTextCount("Keep it short. Use metric.") == 1 }
-        node(R.string.connected).assertExists()
+        rule.onNodeWithText("Perplexity").assertExists()
         rule.onNodeWithContentDescription("${text(R.string.add)}, ${text(R.string.widget)}").assertExists()
         keep("settings-$name")
         node(R.string.wishes_title).performClick()

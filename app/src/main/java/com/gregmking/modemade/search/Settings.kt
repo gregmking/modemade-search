@@ -10,16 +10,23 @@ import java.io.IOException
 internal class Settings(context: Context, private val vault: Vault) {
     private val prefs = context.getSharedPreferences("search", Context.MODE_PRIVATE)
 
-    val hasKey get() = prefs.contains(KEY)
-
-    /** The Perplexity key. */
-    val key get() = read(KEY)
+    /** The id of the provider someone chose. There is none until they do. */
+    val choice: String? get() = prefs.getString(CHOICE, null)
 
     /** Whether it was kept. */
-    fun saveKey(key: String) = write(KEY, key.trim())
+    fun choose(provider: Provider): Boolean = prefs.edit().putString(CHOICE, provider.id).commit()
+
+    fun hasKey(provider: Provider) = prefs.contains(provider.record)
+
+    fun key(provider: Provider) = read(provider.record)
+
+    /** Whether it was kept. */
+    fun saveKey(provider: Provider, key: String) = write(provider.record, key.trim())
 
     /** Whether it is gone. */
-    fun removeKey(): Boolean = prefs.edit().remove(KEY).commit()
+    fun removeKey(provider: Provider): Boolean = prefs.edit().remove(provider.record).commit()
+
+    private val Provider.record get() = "${id}_key"
 
     /** How someone wants to be answered, in their own words. */
     val wishes get() = read(WISHES)
@@ -51,7 +58,7 @@ internal class Settings(context: Context, private val vault: Vault) {
     }
 
     private companion object {
-        const val KEY = "perplexity_key"
+        const val CHOICE = "provider"
         const val WISHES = "wishes"
     }
 }

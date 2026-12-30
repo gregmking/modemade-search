@@ -1,6 +1,6 @@
 # Architecture
 
-One app, two looks, no backend. A question goes from the phone straight to Perplexity and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
+One app, two looks, no backend. A question goes from the phone straight to the provider someone chose and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
 
 ## Parts
 
@@ -9,24 +9,45 @@ One app, two looks, no backend. A question goes from the phone straight to Perpl
 | `SearchApp` | Holds the search someone is at and what is being typed, in memory only |
 | `SearchActivity`, `AskPage` | The panel, over whatever app is in use |
 | `SearchSession` | Questions, answers and closer looks, and what happens when one fails |
-| `Perplexity`, `EventReader` | The request, and its answer as it arrives |
-| `Prompt` | What Perplexity is told besides the question |
+| `Provider` | What every provider supplies: its name, where to get a key, a check of that key, and an answer as pages and text |
+| `Claude`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
+| `Connection` | What providers share: sending, reading server-sent events, stopping, time limits, and one more try when told to wait a moment |
+| `Prompt` | What a provider is told besides the question. Each adds its own rule for citing |
 | `AnswerText` | Turns the answer's Markdown and citations into blocks the shared components draw |
 | `Leaving`, `FinishService` | How long everything is kept after someone leaves, and a search that is still running then |
-| `Settings`, `Vault` | The key and someone's own instructions, encrypted |
-| `SettingsActivity`, `SettingsPages`, `ConnectPerplexity` | Settings, and the page for the key |
+| `Settings`, `Vault` | Who answers, and a key for each provider and someone's own instructions, encrypted |
+| `SettingsActivity`, `SettingsPages` | Settings, and which page they open at |
+| `ProviderPages`, `ConnectPage` | Choosing who answers, at first and later on, and the page for a key |
 | `AskWidget`, `AskTile` | Two of the ways in. The power button opens `SearchActivity` itself |
 
 ## One question
 
-1. `SearchSession` adds a turn and asks `Perplexity` for a flow of pages found and text.
-2. `Perplexity` posts to the [agent API](https://docs.perplexity.ai/docs/agent-api/effort) with everything said since the panel opened. Citations are left out of earlier answers, because each search counts its pages anew.
+1. `SearchSession` adds a turn and asks the chosen `Provider` for a flow of pages found and text.
+2. The provider posts to its API, with everything said since the panel opened. Citations are left out of earlier answers, because each search counts its pages anew.
 3. Text and pages arrive as server-sent events. Cited pages are numbered first, in the order of the text, and a page keeps its number in the closer look.
 4. If nothing came, the question goes back to the field. If something did, it stays and can be tried again.
 
-The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured on 2026-12-30 with 20 questions each: 1.3 and 5.9 seconds for a typical one, 3.0 and 15.7 for the slowest. Our instructions replace Perplexity's own, so `Prompt` has to say everything, including how to cite.
+## Providers
+
+The panel opens once someone has chosen a provider and there is a key for it. The choice is saved last, so leaving halfway leaves none. Without the key in use, the choice comes back.
+
+Every provider hands over text with marks such as `[web:1]`, and fails with a `Refused` that says what the trouble is. To add one, write its file, add it to the list in `SearchApp`, give it its lines in `strings.xml`, and extend `ProviderTest`. The id it keeps its key under can't change after a release.
+
+### Perplexity
+
+It uses the [agent API](https://docs.perplexity.ai/docs/agent-api/effort). The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured on 2026-12-30 with 20 questions each: 1.3 and 5.9 seconds for a typical one, 3.0 and 15.7 for the slowest. Our instructions replace Perplexity's own, so `Prompt` has to say everything, including how to cite.
 
 `store: false` only keeps an answer from being fetched again. It doesn't make Perplexity forget it, so the app never says that it does.
+
+### Claude
+
+It uses Anthropic's [Messages API](https://platform.claude.com/docs/en/build-with-claude/streaming) with the basic [web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool). Claude Sonnet 5.6 gives the first answer at medium effort with at most 3 searches, and looks deeper at high effort with at most 8.
+
+- **Citations** come as data beside a passage, so `Claude` adds the marks once the passage ends.
+- **Notes** Claude writes before a search aren't part of the answer. `Found.Keep` takes the text back to the last cited passage.
+- **A long search can pause.** What there is so far is sent back unchanged, and Claude goes on, at most twice.
+- **A question Claude declines** may be taken by another Claude model in the same stream ([fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback), in beta).
+- **Some errors have no code**, only words: no credit, a spending limit, and web search being turned off. If those words change, Search says that Claude isn't answering.
 
 ## Leaving
 
@@ -48,12 +69,12 @@ All of them open `SearchActivity`, which is `singleTask`, so an answer that is s
 
 ## Skins
 
-The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `KeyPicture`, the icon, the widget's sizes, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its colors from modemade-ui's `modemade_widget_` colors.
+The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, the icon, the widget's sizes, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its colors from modemade-ui's `modemade_widget_` colors.
 
 ## Startup profiles
 
-`:baselineprofile` records which code runs as the panel opens, as a question is typed and sent, and in Settings. An emulator has no key, so the build that is recorded, and only that one, gets a made-up key from `app/src/profile`. No answer comes, so the drawing of answers is not in the profile.
+`:baselineprofile` records which code runs as the panel opens, as a question is typed and sent, and in Settings. An emulator has no key, so the build that is recorded, and only that one, gets a choice and a made-up key from `app/src/profile`. No answer comes, so the drawing of answers is not in the profile.
 
 ## Tests
 
-`TestApp` replaces Perplexity with a server on the same machine. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).

@@ -3,6 +3,7 @@ package com.gregmking.modemade.search
 import com.gregmking.modemade.design.api.AnswerBlock
 import com.gregmking.modemade.design.api.AnswerSource
 import com.gregmking.modemade.design.api.AnswerSpan
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,9 +57,8 @@ class AnswerTextTest {
     /** Whatever has arrived so far, no half of a mark may show. */
     @Test fun noMarkFlashesByWhileAnAnswerArrives() {
         val texts = listOf("first", "deeper").map { name ->
-            val text = StringBuilder()
-            readEvents(okio.Buffer().writeUtf8(recorded(name))) { if (it is Found.Text) text.append(it.text) }
-            text.toString()
+            recorded(name).lines().filter { it.startsWith("data:") }.map { JSONObject(it.removePrefix("data:")) }
+                .filter { it.text("type") == "response.output_text.delta" }.joinToString("") { it.text("delta").orEmpty() }.also { assertTrue(it.length > 100) }
         } + "Yes.\n\nIt is. [1, 3]\n\n- **One:** two [web:4]\n- **Three:** four" + "- See [the guide](https://example.com/a_(b)) for `git stash`. [web:1, web:2]\n\n> Quoted\n\n---\n\n```npm install```\nDone."
         for (text in texts) for (end in 0..text.length) {
             val shown = answerBlocks(text.substring(0, end), true, whole = false) { sources[1] }.asText()
