@@ -2,7 +2,7 @@
 
 **Ask anything, get an answer, and leave nothing behind.**
 
-A small search panel for Android that opens over the app you are in and answers with sources from the web. It is being built: you can ask, read the answer and its sources, look deeper and ask a follow-up. There is no release yet.
+A small search panel for Android that opens over the app you are in and answers with sources from the web. It is being built: you can ask, read the answer and its sources, look deeper and ask a follow-up, and open it with the power button, a widget or a tile. There is no release yet.
 
 It needs a Perplexity API key of your own, and Perplexity charges your account for each question.
 
