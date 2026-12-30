@@ -23,7 +23,7 @@
             android:importantForAccessibility="no"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="\?"
+            android:text="@string/ask_mark"
             android:textColor="@color/modemade_widget_title"
             android:textSize="32.2dp" />
 

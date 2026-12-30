@@ -176,9 +176,25 @@ class SettingsTest {
             widget.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
             widget.layout(0, 0, wide, high)
             assertTrue("$width: ${ask.height}", ask.height >= 48 * density)
+            // Said once, by the button or by what's written in it.
+            assertEquals("$width", listOf(text(R.string.ask_hint)), widget.said())
             createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget-$width-$name")
         }
     }
+    private fun View.said(): List<String> = when {
+        importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO -> emptyList()
+        contentDescription != null -> listOf(contentDescription.toString())
+        this is android.widget.TextView -> listOf(text.toString())
+        this is android.view.ViewGroup -> (0 until childCount).flatMap { getChildAt(it).said() }
+        else -> emptyList()
+    }
+
+    @Test fun `the whole widget, as it's sent to the home screen`() {
+        val widget = AskWidget.views(app).apply(app, FrameLayout(app))
+        assertEquals(listOf(text(R.string.ask_hint)), widget.said())
+        assertTrue(widget.findViewById<View>(R.id.ask).hasOnClickListeners())
+    }
+
     @Test fun `every size of the widget opens the panel`() = drawWidget("light")
     @Test @Config(qualifiers = "+night") fun `and in the dark`() = drawWidget("dark")
 

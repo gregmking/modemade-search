@@ -16,7 +16,7 @@ class AskWidget : AppWidgetProvider() {
         fun views(context: Context) = RemoteViews(mapOf(
             SizeF(40f, 40f) to view(context, R.layout.widget_small),
             SizeF(130f, 40f) to view(context, R.layout.widget_half),
-            SizeF(200f, 40f) to view(context, R.layout.widget),
+            SizeF(220f, 40f) to view(context, R.layout.widget),
         ))
 
         internal fun view(context: Context, layout: Int) =

@@ -10,6 +10,7 @@
         android:layout_height="match_parent"
         android:background="@drawable/modemade_widget_quiet"
         android:baselineAligned="false"
+        android:contentDescription="@string/ask_hint"
         android:gravity="center"
         android:orientation="horizontal">
 
