@@ -34,6 +34,8 @@ android {
 baselineProfile {
     // Lays out the dex files so the classes startup needs load first.
     dexLayoutOptimization = true
+    // Only the recorded build has it.
+    filter { exclude("com.gregmking.modemade.search.ProfileKey") }
 }
 
 // Without a key there is only the page that asks for one, so the build the profiles are recorded with gets a made-up one.

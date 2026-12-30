@@ -21,7 +21,7 @@ One app, two looks, no backend. A question goes from the phone straight to Perpl
 
 1. `SearchSession` adds a turn and asks `Perplexity` for a flow of pages found and text.
 2. `Perplexity` posts to the [agent API](https://docs.perplexity.ai/docs/agent-api/effort) with everything said since the panel opened. Citations are left out of earlier answers, because each search counts its pages anew.
-3. Text and pages arrive as server-sent events. A page is numbered when an answer first cites it, and keeps its number in the closer look.
+3. Text and pages arrive as server-sent events. Cited pages are numbered first, in the order of the text, and a page keeps its number in the closer look.
 4. If nothing came, the question goes back to the field. If something did, it stays and can be tried again.
 
 The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured on 2026-12-30 with 20 questions each: 1.3 and 5.9 seconds for a typical one, 3.0 and 15.7 for the slowest. Our instructions replace Perplexity's own, so `Prompt` has to say everything, including how to cite.

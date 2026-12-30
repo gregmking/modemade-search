@@ -50,12 +50,6 @@ jobs:
         if: failure()
         run: find baselineprofile/build -name 'TEST-*.xml' -exec cat {} +
 
-      - name: Print profiles (temporary)
-        run: |
-          for f in app/src/*/generated/baselineProfiles/*.txt; do
-            echo "=== $f $(sha256sum "$f" | cut -c1-64)"; xz -9ec "$f" | base64 -w 1000; echo "=== end"
-          done
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
