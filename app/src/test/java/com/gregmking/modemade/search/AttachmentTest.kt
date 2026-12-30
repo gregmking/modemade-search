@@ -80,11 +80,15 @@ class AttachmentTest {
 
     private fun text(id: Int, vararg with: Any) = app.getString(id, *with)
     private fun photo(width: Int = 60, height: Int = 80): ByteArray = ByteArrayOutputStream().also { createBitmap(width, height).apply { eraseColor(Color.rgb(224, 159, 107)) }.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-    private fun until(isSo: () -> Boolean) = rule.waitUntil(10_000) {
+    private fun until(isSo: () -> Boolean) {
+        if (opened != null) return rule.waitUntil(10_000) { rule.waitForIdle(); isSo() }
         // Without a page there is nothing else that lets the main thread go on.
-        if (opened == null) rule.runOnUiThread { shadowOf(app.mainLooper).idle() }
-        rule.waitForIdle()
-        isSo()
+        val end = System.nanoTime() + 10_000_000_000
+        while (!isSo()) {
+            assertTrue("in time", System.nanoTime() < end)
+            rule.runOnUiThread { shadowOf(app.mainLooper).idle() }
+            Thread.sleep(2)
+        }
     }
     private fun read(vararg from: Uri) {
         rule.runOnUiThread { app.attachments.read(from.toList()) }
