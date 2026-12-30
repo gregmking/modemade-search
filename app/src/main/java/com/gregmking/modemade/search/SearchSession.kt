@@ -140,13 +140,13 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         }
     }
 
-    /** Another key may do what the last one couldn't. */
-    fun keyChanged() {
-        fun Trouble?.isAboutKey() = this == Trouble.Key || this == Trouble.Credit
-        if (trouble.isAboutKey()) trouble = if (waiting == null) null else Trouble.Service
+    /** Another provider, or another key, may do what the last one couldn't. */
+    fun providerChanged() {
+        fun Trouble?.isAboutProvider() = this != null && this != Trouble.Offline
+        if (trouble.isAboutProvider()) trouble = if (waiting == null) null else Trouble.Service
         val turn = all.lastOrNull() ?: return
-        for (part in listOfNotNull(turn.first, turn.closer)) if (part.trouble.isAboutKey()) part.trouble = Trouble.Service
-        if (turn.deeperTrouble.isAboutKey()) turn.deeperTrouble = null
+        for (part in listOfNotNull(turn.first, turn.closer)) if (part.trouble.isAboutProvider()) part.trouble = Trouble.Service
+        if (turn.deeperTrouble.isAboutProvider()) turn.deeperTrouble = null
     }
 
     private fun run(part: Part, talk: List<Said>, effort: Effort, onSettled: (Trouble?) -> Unit) {
@@ -158,6 +158,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                     when (it) {
                         is Found.Pages -> part.pages = (part.pages + it.pages).distinctBy { page -> page.id }
                         is Found.Text -> part.text += it.text
+                        is Found.Keep -> part.text = part.text.take(it.length)
                     }
                 }
                 part.isWhole = true

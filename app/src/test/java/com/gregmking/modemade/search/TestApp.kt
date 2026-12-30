@@ -2,10 +2,16 @@ package com.gregmking.modemade.search
 
 import javax.crypto.KeyGenerator
 import mockwebserver3.MockWebServer
+import org.junit.Assert.assertTrue
 
-/** Asks a server on this machine. Robolectric has no Android Keystore, so the same record is made with a key of the test's own. */
+/** Asks a server on this machine, whoever is chosen. Robolectric has no Android Keystore, so the same record is made with a key of the test's own. */
 internal class TestApp : SearchApp() {
     val server = MockWebServer()
     override val vault = Vault { KeyGenerator.getInstance("AES").generateKey() }
-    override val perplexity by lazy { Perplexity(server.url("").toString().trimEnd('/')) }
+    private val base by lazy { server.url("").toString().trimEnd('/') }
+    val claude by lazy { Claude(base) }
+    val perplexity by lazy { Perplexity(base) }
+    override val providers by lazy { listOf(claude, perplexity) }
+
+    fun connect(provider: Provider = perplexity) = assertTrue(settings.saveKey(provider, "key") && settings.choose(provider))
 }

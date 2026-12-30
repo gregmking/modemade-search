@@ -109,7 +109,7 @@ class SearchSessionTest {
         ends()
         session.lookDeeper()
         scope.runCurrent()
-        ends(PerplexityError(429))
+        ends(Refused(Trouble.Busy))
         val turn = session.turns.single()
         assertNull(turn.closer)
         assertEquals(Trouble.Busy, turn.deeperTrouble)
@@ -224,10 +224,10 @@ class SearchSessionTest {
         scope.runCurrent()
         assertEquals(listOf("When?"), said.map { it.text })
         comes(Found.Text("The"))
-        ends(PerplexityError(402))
+        ends(Refused(Trouble.Credit))
         assertEquals(old, session.turns.single())
         assertEquals(Trouble.Credit, old.first.trouble)
-        session.keyChanged()
+        session.providerChanged()
         assertEquals(Trouble.Service, old.first.trouble)
         session.again()
         scope.runCurrent()
@@ -242,11 +242,30 @@ class SearchSessionTest {
         assertNull(session.turns.single().first.trouble)
     }
 
+    @Test fun onlyWhatBelongsToTheAnswerStays() {
+        ask()
+        comes(Found.Text("Let me look."), Found.Keep(0), Found.Text("Soon. "), Found.Text("Let me check."), Found.Keep(5))
+        assertEquals("Soon.", session.turns.single().first.text)
+        ends()
+        assertTrue(session.turns.single().first.isWhole)
+    }
+
+    @Test fun aQuestionThatIsDeclinedGoesBackToTheField() {
+        ask()
+        comes(Found.Text("It is"), Found.Keep(0))
+        ends(Refused(Trouble.Declined))
+        assertEquals("When?", returned)
+        assertEquals(Trouble.Declined, session.trouble)
+        // Another provider may see it differently.
+        session.providerChanged()
+        assertNull(session.trouble)
+    }
+
     @Test fun anotherKeyClearsWhatWasSaidOfTheLast() {
         ask()
-        ends(PerplexityError(401))
+        ends(Refused(Trouble.Key))
         assertEquals(Trouble.Key, session.trouble)
-        session.keyChanged()
+        session.providerChanged()
         assertNull(session.trouble)
     }
 }

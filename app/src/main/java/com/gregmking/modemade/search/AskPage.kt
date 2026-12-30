@@ -71,9 +71,9 @@ internal class Reading {
     }
 }
 
-/** Asking, and what came of it. */
+/** Asking, and what came of it. [provider] is the name of whoever was asked. */
 @Composable
-internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, onSource: (String) -> Unit, onSettings: (atKey: Boolean) -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, provider: String, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
     val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
@@ -133,10 +133,10 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(false) }, onNew = { session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = alert(session, ::again) { onSettings(true) }.takeIf { shown == null },
+        alert = alert(session, provider, ::again, onSettings).takeIf { shown == null },
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) reading.list else read,
         sheet = if (last == null) null else ({
@@ -153,17 +153,24 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     )
 }
 
-/** The same one for as long as it is about the same thing: a new one makes itself felt. */
+/** What went wrong, and what [provider] or the person can do about it. The same one for as long as it is about the same thing: a new one makes itself felt. */
 @Composable
-private fun alert(session: SearchSession, onAgain: () -> Unit, onKey: () -> Unit): AskAlert? {
+private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit, onSettings: (Place) -> Unit): AskAlert? {
     val last = session.turns.lastOrNull()
     // The newest comes first: a closer look that broke off may have been tried again since.
     val deeper = last?.deeperTrouble
     val why = session.trouble ?: last?.first?.trouble ?: deeper ?: last?.closer?.trouble ?: return null
-    val aboutKey = why == Trouble.Key || why == Trouble.Credit
+    // Where something can be done about it. Otherwise it can be tried again.
+    val (label, place) = when (why) {
+        Trouble.Key -> R.string.check_key to Place.Key
+        Trouble.Credit, Trouble.Declined -> R.string.change_provider to Place.Providers
+        else -> R.string.try_again to null
+    }
     val (title, detail) = when {
         why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
         why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
+        why == Trouble.Declined -> R.string.declined to if (session.trouble == null) R.string.declined_answer else R.string.declined_detail
+        why == Trouble.NoSearch -> R.string.no_search to if (session.trouble == null) R.string.no_search_answer else R.string.no_search_detail
         session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
             Trouble.Offline -> R.string.not_deeper_offline
             Trouble.Busy -> R.string.not_deeper_busy
@@ -177,7 +184,7 @@ private fun alert(session: SearchSession, onAgain: () -> Unit, onKey: () -> Unit
     val focus = LocalFocusManager.current
     val haptic = rememberUiHaptics()
     val act by rememberUpdatedState {
-        if (aboutKey) onKey()
+        if (place != null) onSettings(place)
         else {
             haptic(UiHaptic.Send)
             // The answer needs the room the keyboard takes.
@@ -185,7 +192,7 @@ private fun alert(session: SearchSession, onAgain: () -> Unit, onKey: () -> Unit
             onAgain()
         }
     }
-    val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(if (aboutKey) R.string.check_key else R.string.try_again), {}))
+    val words = AskAlert(stringResource(title, provider), stringResource(detail, provider), LabeledAction(stringResource(label), {}))
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 

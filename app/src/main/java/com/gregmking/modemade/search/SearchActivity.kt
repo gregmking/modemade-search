@@ -14,27 +14,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.gregmking.modemade.design.api.ModemadeTheme
 
-/** The panel, over whatever app is in use. Without a key it starts with the page that asks for one. */
+/** The panel, over whatever app is in use. Until someone has chosen who answers, it starts with the page for that. */
 class SearchActivity : ComponentActivity() {
     private val app get() = application as SearchApp
-    private var ready by mutableStateOf(false)
+    private var provider by mutableStateOf<Provider?>(null)
     /** Someone went elsewhere, rather than the phone or the panel itself. */
     private var isLeft = false
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        ready = app.settings.hasKey
-        if (it.resultCode == RESULT_OK) app.session.keyChanged()
+        provider = app.provider
+        if (it.resultCode == RESULT_OK) app.session.providerChanged()
         // Tapping the app's icon clears the page away, which isn't leaving it: whoever does that has just copied a key.
-        if (!ready) if (it.resultCode == RESULT_CANCELED) openSettings(atKey = true) else leave()
+        if (provider == null) if (it.resultCode == RESULT_CANCELED) openSettings(Place.Choice) else leave()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        ready = app.settings.hasKey
-        if (!ready && savedInstanceState == null) openSettings(atKey = true)
+        provider = app.provider
+        if (provider == null && savedInstanceState == null) openSettings(Place.Choice)
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (ready) key(app.ask) { AskPage(app.ask, app.reading, app.session, ::openSource, ::openSettings, ::leave) }
+                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, (app.asked ?: it).name, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -64,8 +64,10 @@ class SearchActivity : ComponentActivity() {
         finishAndRemoveTask()
     }
 
-    internal fun openSettings(atKey: Boolean) {
-        settings.launch(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, atKey).comingBack())
+    internal fun openSettings(start: Place) {
+        // The key that was refused may not be the one in use any more.
+        val page = if (start == Place.Key && app.asked != app.provider) Place.Providers else start
+        settings.launch(SettingsActivity.intent(this, page).comingBack())
     }
 
     internal companion object {

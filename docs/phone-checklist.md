@@ -4,7 +4,10 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 ## First start
 
-- [ ] Launch: Connect Perplexity comes up without a jump, in light and dark
+- [ ] Launch: Choose who answers comes up without a jump, in light and dark, with nothing chosen
+- [ ] Choose Claude, connect it, and ask. Then the same with Perplexity
+- [ ] Go back from connecting, or leave: the next launch starts at the choice
+- [ ] With a key from an earlier version, the choice says it is saved, and choosing it opens the panel
 - [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
 - [ ] A wrong key is refused, and the right one opens the panel
 - [ ] After a restart of the phone the key still works
@@ -16,6 +19,8 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 - [ ] The answer arrives smoothly, with one light tap at its start, and what you are reading stays in place
 - [ ] Look deeper: the first answer stays put, and the closer look appears below it
 - [ ] A follow-up moves to the top, with its answer below it
+- [ ] Claude: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
+- [ ] No credit: it says so and leads to the providers
 - [ ] Stop, also before anything has arrived
 - [ ] Turn the phone, and change between light and dark, in the middle of an answer
 - [ ] Without a network: it says so, and the question is still there
@@ -43,7 +48,8 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 ## Settings
 
 - [ ] Your instructions change the next answer
-- [ ] Removing the key erases the answer and closes the panel
+- [ ] Change provider while an answer is open: the follow-up makes sense, and the new one answers
+- [ ] Removing the key in use brings the choice back, and leaving from there erases the answer
 - [ ] Back, by gesture and by button, goes up one page
 
 ## Accessibility

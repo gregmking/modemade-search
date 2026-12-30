@@ -1,10 +1,11 @@
 # Modemade Search agent guide
 
-Android search panel for the Modemade family. It opens over the app in use, sends a question to Perplexity with the owner's own key, and shows the answer with its sources. There is no backend, no account and no history.
+Android search panel for the Modemade family. It opens over the app in use, sends a question to the provider its owner chose (Claude or Perplexity) with their own key, and shows the answer with its sources. There is no backend, no account and no history.
 
 ## Ownership
 
 - `app/src/main`: all behavior, shared by both skins. `app/src/material` and `app/src/nothing`: only what a skin supplies. Never fork behavior per skin.
+- `Claude` and `Perplexity`: everything that only one provider needs. The rest of the app works with any `Provider` and never names one (`ProvidersTest` checks it).
 - `modemade-ui/` is a submodule pinned to a reviewed commit. Don't edit it here or follow a branch. Shared components are changed in their own repository.
 - The Nothing build stays free of Material 3 (`checkSkinIsolation` checks it).
 - Never copy OEM assets, fonts or artwork.
@@ -30,6 +31,7 @@ A new checkout needs `git submodule update --init` and an SDK path in `ANDROID_H
 
 - A question and its answer live only in memory. Never write them to disk, saved state, logs or a notification.
 - Closing the panel erases them at once. Leaving it erases them after 2 minutes, or 10 while a source is being read.
+- Nobody is chosen or recommended in advance, and Search never turns to another provider by itself.
 - `app/src/profile` is only for recording startup profiles. Nothing of it may reach a release.
 - Nothing is backed up or moved to another phone.
 - Keep user-visible strings in resources.
