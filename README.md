@@ -2,11 +2,38 @@
 
 **Ask anything, get an answer, and leave nothing behind.**
 
-A small search panel for Android that opens over the app you are in and answers with sources from the web. It is being built: you can ask, read the answer and its sources, look deeper and ask a follow-up, and open it with the power button, a widget or a tile. There is no release yet.
+Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Perplexity API key.
 
-It needs a Perplexity API key of your own, and Perplexity charges your account for each question.
+There is no release yet. Until there is, you can [build it yourself](#build-it-yourself).
 
-Like the other Modemade apps, it comes in two looks with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones.
+## Two looks
+
+It comes in two versions with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones. Either one runs on any phone with Android 13 or newer.
+
+### Pixel
+
+<img src="docs/readme/pixel-ask.png" width="240" alt="The panel, ready for a question, in the Pixel look"> <img src="docs/readme/pixel-answer.png" width="240" alt="An answer with its sources in the Pixel look"> <img src="docs/readme/pixel-settings.png" width="240" alt="Settings in the Pixel look">
+
+### Nothing
+
+<img src="docs/readme/nothing-ask.png" width="240" alt="The panel, ready for a question, in the Nothing look"> <img src="docs/readme/nothing-answer.png" width="240" alt="An answer with its sources in the Nothing look"> <img src="docs/readme/nothing-settings.png" width="240" alt="Settings in the Nothing look">
+
+## Features
+
+- Ask over any app, and read the answer as it arrives
+- See which sites it came from, and open them
+- Look deeper when the first answer isn't enough
+- Ask follow-up questions
+- Start with the power button, a widget, a Quick Settings tile or the app icon
+- Say how you want to be answered, such as shorter or in metric
+
+## Your key
+
+You need a [Perplexity API key](https://console.perplexity.ai). Perplexity charges your account for each question.
+
+## Privacy
+
+There are no accounts, ads or analytics. Your questions go from your phone to Perplexity, which may keep them. On the phone they live only in memory: closing the panel erases them, and leaving it does so after 2 minutes, or up to 10 while you read a source. The [privacy notes](PRIVACY.md) say what is sent and what is kept.
 
 ## Build it yourself
 

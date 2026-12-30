@@ -26,3 +26,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ModemadeSearch"
 include(":app")
+include(":baselineprofile")

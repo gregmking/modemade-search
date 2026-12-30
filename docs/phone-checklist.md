@@ -1,0 +1,51 @@
+# Try it on a phone
+
+What the automatic tests can't see. Go through it on a Pixel and on a Nothing phone, and note the phone and Android version next to anything that is off.
+
+## First start
+
+- [ ] Launch: the mark draws itself, and Connect Perplexity follows without a jump, in light and dark
+- [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
+- [ ] A wrong key is refused, and the right one opens the panel
+- [ ] After a restart of the phone the key still works
+
+## Asking
+
+- [ ] The keyboard comes up with the panel, and the field sits on it without a gap or a jump
+- [ ] Dictate a question with the keyboard's microphone
+- [ ] The answer arrives smoothly, with one light tap at its start, and what you are reading stays in place
+- [ ] Look deeper: the first answer stays put, and the closer look appears below it
+- [ ] A follow-up moves to the top, with its answer below it
+- [ ] Stop, also before anything has arrived
+- [ ] Turn the phone, and change between light and dark, in the middle of an answer
+- [ ] Without a network: it says so, and the question is still there
+
+## Closing and leaving
+
+- [ ] Swipe down, tap outside, Back and Close each close it, and the next time it is empty
+- [ ] Press Back twice quickly: the next time it is empty and opens as usual
+- [ ] Go Home in the middle of a search and return after a minute: the answer is complete, and nothing buzzed
+- [ ] Turn the screen off during Look deeper and return after a minute: it is complete
+- [ ] Return after 3 minutes: empty, without a glimpse of the old answer
+- [ ] Open a source, read for 5 minutes and press Back: the answer is there, at the same place
+- [ ] The app isn't among recent apps, and the notification that a search is finishing never shows the question
+
+## Ways to start
+
+- [ ] Set up, under Hold the power button, opens Android's own setting, and the row says On afterwards
+- [ ] Holding the power button opens the panel over an app, over the home screen, and on a locked phone once it is unlocked
+- [ ] Add places the widget, which looks right in light and dark, at every width, and on a colorful wallpaper
+- [ ] Add places the tile, which opens the panel, also from the lock screen
+- [ ] Each of them, with a kept answer, brings that answer back
+
+## Settings
+
+- [ ] Your instructions change the next answer
+- [ ] Removing the key erases the answer and closes the panel
+- [ ] Back, by gesture and by button, goes up one page
+
+## Accessibility
+
+- [ ] TalkBack reads a question, its answer and the sources in order, and says when an answer is there
+- [ ] The largest text size: nothing is cut off, and every button can be reached
+- [ ] With animations off, nothing moves, and everything still works

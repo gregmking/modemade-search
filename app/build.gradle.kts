@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.baselineprofile)
     // SDK levels, skins, build types and checkSkinIsolation: see modemade-ui/build-logic.
     id("modemade.app")
 }
@@ -29,6 +30,20 @@ android {
     }
 }
 
+// Recorded by the :baselineprofile module and committed, one per skin. Builds use the committed files.
+baselineProfile {
+    // Lays out the dex files so the classes startup needs load first.
+    dexLayoutOptimization = true
+    // Only the recorded build has it.
+    filter { exclude("com.gregmking.modemade.search.ProfileKey") }
+}
+
+// Without a key there is only the page that asks for one, so the build the profiles are recorded with gets a made-up one.
+androidComponents.onVariants(androidComponents.selector().withBuildType("nonMinifiedRelease")) {
+    it.sources.manifests.addStaticManifestFile("src/profile/AndroidManifest.xml")
+    it.sources.kotlin?.addStaticSourceDirectory("src/profile/java")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -36,6 +51,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
