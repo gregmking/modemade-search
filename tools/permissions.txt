@@ -1,1 +1,2 @@
+android.permission.INTERNET
 com.gregmking.modemade.search.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
