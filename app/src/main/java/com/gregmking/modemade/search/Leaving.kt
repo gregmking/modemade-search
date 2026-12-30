@@ -31,7 +31,6 @@ internal class Leaving(private val app: SearchApp) : Application.ActivityLifecyc
         // Before anything is drawn.
         check()
         settle()
-        isReading = false
     }
 
     override fun onActivityStopped(activity: Activity) {
@@ -39,9 +38,9 @@ internal class Leaving(private val app: SearchApp) : Application.ActivityLifecyc
         val time = if (isReading) 10 * MINUTE else 2 * MINUTE
         val end = SystemClock.elapsedRealtime() + time
         until = end
+        // The timer is for an app that Android lets run. The alarm wakes one that is paused, and may come some minutes late.
         handler.postDelayed(timer, time)
-        // In case Android has paused the app by then. It may come some minutes late.
-        alarms.set(AlarmManager.ELAPSED_REALTIME, end, alarm)
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, end, alarm)
         if (app.session.isWorking) FinishService.start(app)
     }
 
@@ -59,8 +58,12 @@ internal class Leaving(private val app: SearchApp) : Application.ActivityLifecyc
         alarms.cancel(alarm)
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-    override fun onActivityResumed(activity: Activity) = Unit
+    // Also where the source opened beside the panel, which then never went out of sight.
+    override fun onActivityResumed(activity: Activity) { isReading = false }
+
+    // Android would keep a picture of the answer for longer than the app does.
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = activity.setRecentsScreenshotEnabled(false)
+
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit

@@ -28,7 +28,7 @@ open class SearchApp : Application() {
     internal var ask by mutableStateOf(AppAskState())
         private set
     internal val leaving by lazy { Leaving(this) }
-    internal val isEmpty get() = session.turns.isEmpty() && session.waiting == null && ask.field.text.isEmpty()
+    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty()
 
     override fun onCreate() {
         super.onCreate()

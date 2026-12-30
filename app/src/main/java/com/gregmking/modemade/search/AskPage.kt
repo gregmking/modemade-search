@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gregmking.modemade.design.api.AppAnswer
 import com.gregmking.modemade.design.api.AppAnswerActions
 import com.gregmking.modemade.design.api.AppAskOverlay
@@ -57,11 +59,17 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
     val last = turns.lastOrNull()
     val shown = listed?.takeIf { it in turns }
 
+    val focus = LocalFocusManager.current
     // A question that got no answer goes back to where it was typed, unless there is another by now.
     fun back(question: String): Boolean {
         if (state.field.text.isNotBlank()) return false
         state.field.setTextAndPlaceCursorAtEnd(question)
         return true
+    }
+    fun deeper() {
+        // It comes in where the keyboard is.
+        focus.clearFocus()
+        session.lookDeeper()
     }
     fun send() {
         val question = state.field.text.toString()
@@ -76,11 +84,13 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
     }
 
     val haptic = rememberUiHaptics()
+    val life = LocalLifecycleOwner.current.lifecycle
     val part = last?.closer ?: last?.first
     LaunchedEffect(part) {
         if (part == null || !part.isWorking || part.blocks.isNotEmpty()) return@LaunchedEffect
         snapshotFlow { part.blocks.isNotEmpty() }.first { it }
-        haptic(UiHaptic.Answer)
+        // Not in a pocket.
+        if (life.currentState.isAtLeast(Lifecycle.State.STARTED)) haptic(UiHaptic.Answer)
     }
     // A follow-up comes to the top, with its answer below it.
     var top by remember { mutableStateOf<Pair<Turn, Int>?>(null) }
@@ -107,7 +117,7 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, session::lookDeeper.takeIf { turn == last && !session.isWorking }) { listed = turn }
+                        Found(turn, ::deeper.takeIf { turn == last && !session.isWorking }) { listed = turn }
                     }
                 }
             }
@@ -119,13 +129,14 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
 @Composable
 private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () -> Unit): AskAlert? {
     val last = session.turns.lastOrNull()
-    val cut = last?.first?.trouble ?: last?.closer?.trouble
-    val why = session.trouble ?: cut ?: last?.deeperTrouble ?: return null
+    // The newest comes first: a closer look that broke off may have been tried again since.
+    val deeper = last?.deeperTrouble
+    val why = session.trouble ?: last?.first?.trouble ?: deeper ?: last?.closer?.trouble ?: return null
     val aboutKey = why == Trouble.Key || why == Trouble.Credit
     val (title, detail) = when {
         why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
         why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
-        session.trouble == null && cut == null -> R.string.not_deeper to when (why) {
+        session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
             Trouble.Offline -> R.string.not_deeper_offline
             Trouble.Busy -> R.string.not_deeper_busy
             else -> R.string.not_deeper_service
@@ -165,7 +176,8 @@ private fun Found(turn: Turn, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
         val count = closer.pages.size
         if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
             if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
-        AppAnswer(closer.blocks, closer.sources, sites(R.plurals.more_sites, closer.sources.size), onSources, title = stringResource(R.string.closer),
+        val new = closer.sources
+        AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
             sourceCount = turn.sources.size, arriving = closer.isWorking)
         if (closer.isWorking) return
     }

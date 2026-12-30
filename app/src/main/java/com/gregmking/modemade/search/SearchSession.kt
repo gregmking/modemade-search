@@ -87,7 +87,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     fun ask(question: String, onReturned: (String) -> Boolean) {
         if (isWorking || question.isBlank()) return
         val turn = Turn(question.trim())
-        val talk = talkTo(turn)
+        val talk = talkTo(turn.question)
         trouble = null
         waiting = null
         all += turn
@@ -107,7 +107,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         if (isWorking || old.first.trouble == null) return
         all -= old
         val turn = Turn(old.question)
-        val talk = talkTo(turn)
+        val talk = talkTo(turn.question)
         all += turn
         run(turn.first, talk, Effort.First) { why ->
             if (turn.first.isBetterThan(old.first)) turn.first.trouble = why
@@ -119,17 +119,19 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     }
 
     /** What was said so far, without citations: every search counts its pages anew. */
-    private fun talkTo(turn: Turn) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, turn.question)
+    private fun talkTo(question: String) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, question)
 
     /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
         val turn = all.lastOrNull() ?: return
         if (isWorking || turn.closer?.isWhole == true || turn.first.text.isBlank()) return
         val before = turn.closer
+        turn.closer = null
+        val talk = talkTo(DEEPER)
         val part = turn.newCloser()
         turn.closer = part
         turn.deeperTrouble = null
-        run(part, listOf(Said(true, turn.question), Said(false, turn.first.blocks.asText()), Said(true, DEEPER)), Effort.Deeper) { why ->
+        run(part, talk, Effort.Deeper) { why ->
             if (part.isBetterThan(before)) part.trouble = why
             else {
                 turn.closer = before

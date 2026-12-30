@@ -421,4 +421,35 @@ class AskPageTest {
         opened!!.moveToState(Lifecycle.State.CREATED)
         assertNull(shadowOf(app).nextStartedService)
     }
+
+    @Test fun `a source opened beside the panel doesn't count for the next time`() {
+        answered()
+        app.leaving.isReading = true
+        opened!!.moveToState(Lifecycle.State.STARTED)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        away(121, back = false)
+        assertTrue(app.isEmpty)
+    }
+
+    @Test fun `ten minutes are the most, for a source too`() {
+        answered()
+        app.leaving.isReading = true
+        away(601, back = false)
+        assertTrue(app.isEmpty)
+    }
+
+    @Test fun `a closer look that fails again says why it did now`() {
+        answered()
+        val turn = app.session.turns.single()
+        answers(recorded("deeper").lines().let { it.take(it.size / 2) }.joinToString("\n"))
+        node(R.string.deeper).performScrollTo().performClick()
+        waitFor(text(R.string.unfinished))
+        assertTrue(turn.closer!!.blocks.isNotEmpty())
+        // It is tried twice before it counts.
+        repeat(2) { answers("", 429) }
+        node(R.string.try_again).performClick()
+        waitFor(text(R.string.not_deeper))
+        node(R.string.not_deeper_busy).assertExists()
+        assertTrue(turn.closer!!.blocks.isNotEmpty())
+    }
 }
