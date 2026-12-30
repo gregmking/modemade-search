@@ -4,11 +4,11 @@
 
 Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Claude or Perplexity API key.
 
-There is no release yet. Until there is, you can [build it yourself](#build-it-yourself).
+[![Latest release](https://img.shields.io/github/v/release/gregmking/modemade-search?style=flat-square&label=release&color=3DDC84)](https://github.com/gregmking/modemade-search/releases/latest) [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square)](#get-the-app) [![MIT license](https://img.shields.io/badge/license-MIT-222222?style=flat-square)](LICENSE) [![Build status](https://github.com/gregmking/modemade-search/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gregmking/modemade-search/actions/workflows/ci.yml)
 
 ## Two looks
 
-It comes in two versions with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones. Either one runs on any phone with Android 13 or newer.
+Every release comes in two versions with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones. Either one runs on any phone with Android 13 or newer.
 
 ### Pixel
 
@@ -26,6 +26,16 @@ It comes in two versions with the same features. One follows Google's Material 3
 - Ask follow-up questions
 - Start with the power button, a widget, a Quick Settings tile or the app icon
 - Say how you want to be answered, such as shorter or in metric
+
+## Get the app
+
+1. Open the [latest release](https://github.com/gregmking/modemade-search/releases/latest).
+2. Download the file ending in `Pixel.apk` or `Nothing.apk`.
+3. Open it on your phone and allow the install if Android asks.
+
+Modemade Search needs Android 13 or newer and a [key](#your-key).
+
+You can switch looks at any time by installing the other file over the one you have. Your keys and settings stay.
 
 ## Your key
 
