@@ -11,10 +11,13 @@ import android.os.PersistableBundle
 import android.provider.Settings
 import androidx.core.net.toUri
 
+/** For what stands over the panel for a while, and isn't leaving it. */
+internal fun Intent.comingBack(): Intent = addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+
 /** Opens a page in a browser tab over the panel, so that Back leads to the answer again. False without a browser. */
 internal fun Context.openWeb(address: String): Boolean = try {
     // What makes it a tab, for browsers that know how. Others open as they always do.
-    startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }))
+    startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }).comingBack())
     true
 } catch (_: ActivityNotFoundException) {
     false
@@ -34,4 +37,4 @@ internal fun Context.copy(text: String) = getSystemService(ClipboardManager::cla
     description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
 })
 
-internal fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+internal fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null).comingBack())

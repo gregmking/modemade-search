@@ -86,8 +86,9 @@ class SettingsTest {
         rule.onNodeWithText(text(R.string.wishes_long), substring = true).assertExists()
         field.performTextReplacement("Answer in Dutch")
         node(R.string.save).assertIsEnabled().performClick()
-        waitFor { app.settings.wishes == "Answer in Dutch" && rule.onAllNodesWithTextCount("Answer in Dutch") == 1 }
-        node(R.string.privacy).assertExists()
+        // The field on the page before has the same words until that page is gone.
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.privacy)) == 1 && rule.onAllNodesWithTextCount("Answer in Dutch") == 1 }
+        assertEquals("Answer in Dutch", app.settings.wishes)
         assertFalse("Dutch" in app.getSharedPreferences("search", 0).all.values.joinToString())
         node(R.string.wishes_title).performClick()
         rule.onNode(hasSetTextAction()).performTextReplacement(" ")

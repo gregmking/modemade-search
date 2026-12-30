@@ -6,11 +6,9 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/modemade_page</item>
         <item name="android:windowSplashScreenBackground">@color/modemade_page</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_mark</item>
-        <item name="android:windowSplashScreenAnimationDuration">@integer/launch_mark_millis</item>
     </style>
 
-    <!-- The panel lets the app behind it show, and brings its own movement. -->
+    <!-- The panel lets the app behind it show, and brings its own movement. Android shows no launch screen for it. -->
     <style name="Theme.ModemadeSearch.Panel">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
