@@ -1,0 +1,293 @@
+package com.gregmking.modemade.search
+
+import android.app.Activity
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import java.util.concurrent.TimeUnit
+import mockwebserver3.MockResponse
+import mockwebserver3.SocketEffect
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val QUESTION = "When is the best night to see the Quadrantids?"
+
+/** The whole way from the field to an answer, against a server that plays back a recording. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], application = TestApp::class, qualifiers = "w411dp-h914dp-420dpi")
+class AskPageTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication() as TestApp
+    private var opened: ActivityScenario<out ComponentActivity>? = null
+
+    @Before fun start() = app.server.start()
+    @After fun stop() {
+        opened?.close()
+        app.server.close()
+    }
+
+    private fun text(id: Int, vararg with: Any) = app.getString(id, *with)
+    private fun sites(count: Int) = app.resources.getQuantityString(R.plurals.sites, count, count)
+    private fun node(id: Int) = rule.onNodeWithText(text(id))
+    private fun button(id: Int) = rule.onNodeWithContentDescription(text(id))
+    private val field: SemanticsNodeInteraction get() = rule.onNode(hasSetTextAction())
+    /** Also lets the main thread go on. */
+    private fun until(isSo: () -> Boolean) = rule.waitUntil(10_000) { rule.waitForIdle(); isSo() }
+    private fun waitFor(words: String) = until { rule.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    /** One look has a word for it, the other a picture. */
+    private val copy get() = rule.onNode((hasText(text(R.string.copy)) or hasContentDescription(text(R.string.copy))) and hasClickAction())
+    private fun waitForAnswer() = until { app.session.turns.isNotEmpty() && !app.session.isWorking }.also { rule.waitForIdle(); copy.assertExists() }
+    private fun keep(name: String) { rule.waitForIdle(); rule.onRoot().captureToImage().asAndroidBitmap().keep(name) }
+
+    private fun open(withKey: Boolean = true) {
+        if (withKey) assertTrue(app.settings.saveKey("key"))
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+    }
+    private fun answers(body: String = recorded("first"), code: Int = 200, change: MockResponse.Builder.() -> Unit = {}) =
+        app.server.enqueue(MockResponse.Builder().code(code).body(body).apply(change).build())
+    private fun ask(question: String = QUESTION) {
+        field.performTextInput(question)
+        button(R.string.ask_send).performClick()
+    }
+
+    private fun wholeWay(look: String) {
+        open()
+        button(R.string.ask_hint).assertExists()
+        keep("ask-$look")
+        answers { headersDelay(1500, TimeUnit.MILLISECONDS) }
+        ask()
+        waitFor(text(R.string.searching))
+        keep("searching-$look")
+        waitForAnswer()
+        rule.onNodeWithText(QUESTION).assertExists()
+        keep("answer-$look")
+        rule.onAllNodesWithText(sites(10))[0].performScrollTo().performClick()
+        waitFor(text(R.string.in_answer))
+        node(R.string.also_read).assertExists()
+        keep("sources-$look")
+        opened!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForAnswer()
+    }
+    @Test fun `a question gets its answer, in light`() = wholeWay("light")
+    @Test @Config(qualifiers = "+night") fun `a question gets its answer, in the dark`() = wholeWay("dark")
+
+    @Test fun `offline, the question goes back to the field and can be sent again`() {
+        open()
+        app.server.enqueue(MockResponse.Builder().onRequestStart(SocketEffect.CloseSocket()).build())
+        ask()
+        waitFor(text(R.string.offline))
+        rule.onNode(hasSetTextAction() and hasText(QUESTION)).assertExists()
+        keep("offline")
+        answers()
+        node(R.string.try_again).performClick()
+        waitForAnswer()
+        node(R.string.offline).assertDoesNotExist()
+    }
+
+    @Test fun `a key that is refused leads to the page for it`() {
+        open()
+        answers("""{"error":{"type":"invalid_api_key"}}""", 401)
+        ask()
+        waitFor(text(R.string.refused))
+        node(R.string.check_key).performClick()
+        rule.waitForIdle()
+        opened!!.onActivity { assertEquals(SettingsActivity::class.java.name, shadowOf(it).nextStartedActivityForResult.intent.component!!.className) }
+        // With a new key nothing is wrong any more.
+        opened!!.onActivity { app.session.keyChanged() }
+        rule.waitForIdle()
+        node(R.string.refused).assertDoesNotExist()
+    }
+
+    @Test fun `taking the key away erases what was asked`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        app.settings.removeKey()
+        opened!!.onActivity {
+            (it as SearchActivity).openSettings()
+            shadowOf(it).receiveResult(shadowOf(it).nextStartedActivityForResult.intent, SettingsActivity.LEFT, Intent())
+            assertTrue(it.isFinishing)
+        }
+        assertTrue(app.session.turns.isEmpty())
+    }
+
+    @Test fun `a question waits while the next one is being written`() {
+        open()
+        answers("", 500) { headersDelay(3, TimeUnit.SECONDS) }
+        ask()
+        waitFor(text(R.string.searching))
+        field.performTextInput("and in")
+        waitFor(text(R.string.service))
+        rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
+        answers()
+        node(R.string.try_again).performClick()
+        waitForAnswer()
+        assertEquals(QUESTION, app.session.turns.single().question)
+        rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
+    }
+
+    @Test fun `leaving while it closes erases too`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        opened!!.onActivity { app.ask.close() }
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertTrue(app.session.turns.isEmpty())
+        assertTrue(app.ask.isOpen)
+    }
+
+    @Test fun `an answer that breaks off stays, and can be asked for again`() {
+        open()
+        answers(recorded("first").substringBefore("event: response.output_text.done"))
+        ask()
+        waitFor(text(R.string.unfinished))
+        keep("unfinished")
+        answers()
+        node(R.string.try_again).performClick()
+        until { !app.session.isWorking }
+        rule.waitForIdle()
+        node(R.string.unfinished).assertDoesNotExist()
+        assertEquals(1, app.session.turns.size)
+    }
+
+    @Test fun `stop gives the question back`() {
+        open()
+        answers { headersDelay(20, TimeUnit.SECONDS) }
+        ask()
+        waitFor(text(R.string.searching))
+        button(R.string.ask_stop).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText(QUESTION)).assertExists()
+        node(R.string.offline).assertDoesNotExist()
+    }
+
+    @Test fun `a follow-up stands below, and Perplexity hears what came before`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        app.server.takeRequest()
+        answers()
+        ask("And from the city?")
+        until { !app.session.isWorking }
+        rule.waitForIdle()
+        rule.onNodeWithText("And from the city?").assertIsDisplayed()
+        keep("follow-up")
+        assertEquals(3, JSONObject(app.server.takeRequest().body!!.utf8()).getJSONArray("input").length())
+    }
+
+    @Test fun `copied text is marked as private`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        copy.performScrollTo().performClick()
+        val clip = app.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertTrue(clip.getItemAt(0).text.startsWith("The Quadrantids are best viewed"))
+        assertTrue(clip.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
+    }
+
+    @Test fun `turning the phone keeps everything, and closing keeps nothing`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        field.performTextInput("half a")
+        opened!!.recreate()
+        waitForAnswer()
+        rule.onNode(hasSetTextAction() and hasText("half a")).assertExists()
+        opened!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        until { app.session.turns.isEmpty() }
+        assertEquals("", app.ask.field.text.toString())
+        opened!!.onActivity { assertTrue(it.isFinishing) }
+    }
+
+    @Test fun `without a key it starts with the page for one, and leaves with it`() {
+        open(withKey = false)
+        opened!!.onActivity {
+            val page = shadowOf(it).nextStartedActivityForResult
+            assertEquals(SettingsActivity::class.java.name, page.intent.component!!.className)
+            // The icon was tapped: back to the page.
+            shadowOf(it).receiveResult(page.intent, Activity.RESULT_CANCELED, Intent())
+            assertFalse(it.isFinishing)
+            val next = shadowOf(it).nextStartedActivityForResult
+            shadowOf(it).receiveResult(next.intent, SettingsActivity.LEFT, Intent())
+            assertTrue(it.isFinishing)
+        }
+    }
+
+    private fun setUp(look: String) {
+        opened = ActivityScenario.launch(SettingsActivity::class.java)
+        node(R.string.go_on).assertIsNotEnabled()
+        keep("connect-$look")
+        answers("""{"error":{"type":"invalid_api_key"}}""", 401)
+        field.performTextInput("wrong")
+        node(R.string.go_on).performClick()
+        waitFor(text(R.string.key_refused))
+        keep("connect-refused-$look")
+        assertFalse(app.settings.hasKey)
+        answers("{}")
+        node(R.string.go_on).performClick()
+        until { app.settings.hasKey }
+        assertEquals("wrong", app.settings.key)
+        assertFalse("wrong" in app.getSharedPreferences("search", 0).all.values.joinToString())
+    }
+    @Test fun `a key is checked before it is kept, in light`() = setUp("light")
+    @Test @Config(qualifiers = "+night") fun `a key is checked before it is kept, in the dark`() = setUp("dark")
+
+    @Test fun `a key can be taken away`() {
+        app.settings.saveKey("key")
+        opened = ActivityScenario.launch(SettingsActivity::class.java)
+        node(R.string.key_remove).performClick()
+        rule.waitForIdle()
+        assertFalse(app.settings.hasKey)
+        assertEquals("", app.settings.key)
+        node(R.string.key_remove).assertDoesNotExist()
+    }
+
+    @Test fun `nothing that was asked or answered is written down`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        opened!!.recreate()
+        val kept = app.dataDir.walk().filter { it.isFile }.filter { file -> file.readBytes().decodeToString().let { "Quadrantids" in it } }.toList()
+        assertEquals(emptyList<Any>(), kept)
+        assertNull(org.robolectric.shadows.ShadowLog.getLogs().find { "Quadrantids" in it.msg.orEmpty() })
+    }
+}

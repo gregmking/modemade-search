@@ -91,9 +91,9 @@ internal class Perplexity(private val base: String = "https://api.perplexity.ai"
     }
 
     private fun request(path: String, key: String): Request.Builder {
-        // Pasted along with something that can't be sent, it can't be a key either.
+        // Without one, or with something pasted along that can't be sent, there is nothing to ask.
         val sent = key.trim()
-        if (!sent.all { it in '!'..'~' }) throw PerplexityError(401)
+        if (sent.isEmpty() || !sent.all { it in '!'..'~' }) throw PerplexityError(401)
         return Request.Builder().url(base + path).header("Authorization", "Bearer $sent").tag(Reached::class.java, Reached())
     }
 

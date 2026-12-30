@@ -19,6 +19,7 @@ class SearchSessionTest {
     private var said = emptyList<Said>()
     private var effort: Effort? = null
     private var returned: String? = null
+    private var room = true
     private val session = SearchSession(scope) { talk, how ->
         said = talk
         effort = how
@@ -27,7 +28,7 @@ class SearchSessionTest {
     }
 
     private fun page(id: Int, name: String) = Page("web:$id", name, "https://$name.example/")
-    private fun ask(question: String = "When?") { session.ask(question) { returned = it }; scope.runCurrent() }
+    private fun ask(question: String = "When?") { session.ask(question) { returned = it; room }; scope.runCurrent() }
     private fun comes(vararg found: Found) { found.forEach { wire.trySend(it) }; scope.runCurrent() }
     private fun ends(why: IOException? = null) { wire.close(why); scope.runCurrent() }
 
@@ -143,7 +144,7 @@ class SearchSessionTest {
         assertNull(returned)
         assertNull(session.trouble)
         var times = 0
-        session.ask("When?") { times++ }
+        session.ask("When?") { times++; true }
         scope.runCurrent()
         wire.close(IOException())
         session.stop()
@@ -182,5 +183,52 @@ class SearchSessionTest {
         ends()
         ask("How soon?")
         assertEquals("Soon.\n\nIt is near.", said[1].text)
+    }
+
+    @Test fun aQuestionWithNoPlaceToGoBackToWaits() {
+        room = false
+        ask()
+        ends(IOException())
+        assertEquals("When?", session.waiting)
+        ask(session.waiting!!)
+        assertNull(session.waiting)
+        // Stopped by someone who is writing the next one.
+        session.stop()
+        assertNull(session.waiting)
+    }
+
+    @Test fun askingAgainNeverLeavesLessThanThereWas() {
+        ask()
+        comes(Found.Text("Three long paragraphs"))
+        ends(IOException())
+        val old = session.turns.single()
+        session.again()
+        scope.runCurrent()
+        assertEquals(listOf("When?"), said.map { it.text })
+        comes(Found.Text("The"))
+        ends(PerplexityError(402))
+        assertEquals(old, session.turns.single())
+        assertEquals(Trouble.Credit, old.first.trouble)
+        session.keyChanged()
+        assertEquals(Trouble.Service, old.first.trouble)
+        session.again()
+        scope.runCurrent()
+        comes(Found.Text("The"))
+        session.stop()
+        assertEquals(old, session.turns.single())
+        session.again()
+        scope.runCurrent()
+        comes(Found.Text("Soon"))
+        ends()
+        assertEquals("Soon", session.turns.single().first.text)
+        assertNull(session.turns.single().first.trouble)
+    }
+
+    @Test fun anotherKeyClearsWhatWasSaidOfTheLast() {
+        ask()
+        ends(PerplexityError(401))
+        assertEquals(Trouble.Key, session.trouble)
+        session.keyChanged()
+        assertNull(session.trouble)
     }
 }

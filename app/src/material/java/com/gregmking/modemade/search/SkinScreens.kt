@@ -1,0 +1,23 @@
+package com.gregmking.modemade.search
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.dp
+import com.gregmking.modemade.design.api.AppSymbol
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.UiSlot
+import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.material.lobed
+
+/** Over the title of the page that asks for a key. */
+internal val KeyPicture: UiSlot? = {
+    val colors = Modemade.tokens.colors
+    Box(Modifier.padding(start = Modemade.tokens.spacing.textInset, top = 12.dp).size(72.dp).drawBehind {
+        drawPath(Path().apply { lobed(9, 0.1f, size.width / 2, center) }, colors.selected)
+    }, Alignment.Center) { AppSymbol(UiSymbol.Key, modifier = Modifier.size(30.dp), tint = colors.onSelected) }
+}

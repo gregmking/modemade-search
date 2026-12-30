@@ -9,4 +9,11 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_mark</item>
         <item name="android:windowSplashScreenAnimationDuration">@integer/launch_mark_millis</item>
     </style>
+
+    <!-- The panel lets the app behind it show, and brings its own movement. -->
+    <style name="Theme.ModemadeSearch.Panel">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

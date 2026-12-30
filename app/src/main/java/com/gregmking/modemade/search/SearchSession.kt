@@ -43,6 +43,8 @@ class Part internal constructor(private val lead: Boolean, private val before: (
     val sources: List<AnswerSource> by derivedStateOf { (byId.values - before().toSet()).distinct() }
     val cited: List<AnswerSource> by derivedStateOf { citedIds(text).mapNotNull { byId[it] }.distinct() }
     val blocks: List<AnswerBlock> by derivedStateOf { answerBlocks(text, lead, isWhole) { byId[it] } }
+
+    internal fun isBetterThan(other: Part?) = blocks.isNotEmpty() && (isWhole || other == null || text.length > other.text.length)
 }
 
 /** A question and what came of it. */
@@ -73,23 +75,49 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     var isWorking by mutableStateOf(false)
         private set
     private var job: Job? = null
-    /** Gives up a question that has nothing to show yet. */
-    private var giveUp: (() -> Unit)? = null
+    /** Settles what becomes of the part being worked on. */
+    private var settle: ((Trouble?) -> Unit)? = null
+    /** A question that got no answer and had no place to go back to. */
+    var waiting: String? = null
+        private set
 
-    /** [onReturned] gets the question back when it couldn't be answered at all. */
-    fun ask(question: String, onReturned: (String) -> Unit) {
+    /** [onReturned] gets the question back when it couldn't be answered at all, and says whether it had room for it. */
+    fun ask(question: String, onReturned: (String) -> Boolean) {
         if (isWorking || question.isBlank()) return
         val turn = Turn(question.trim())
-        // Without citations: every search counts its pages anew.
-        val talk = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, turn.question)
+        val talk = talkTo(turn)
         trouble = null
+        waiting = null
         all += turn
-        run(turn.first, talk, Effort.First, empty = { why ->
-            all -= turn
-            trouble = why
-            onReturned(turn.question)
-        })
+        run(turn.first, talk, Effort.First) { why ->
+            if (turn.first.blocks.isEmpty()) {
+                all -= turn
+                trouble = why
+                // Whoever stopped it and is writing the next one is done with it.
+                if (!onReturned(turn.question) && why != null) waiting = turn.question
+            } else turn.first.trouble = why
+        }
     }
+
+    /** Asks the last question once more, after an answer that broke off. That one comes back if the new one is cut even shorter. */
+    fun again() {
+        val old = all.lastOrNull() ?: return
+        if (isWorking || old.first.trouble == null) return
+        all -= old
+        val turn = Turn(old.question)
+        val talk = talkTo(turn)
+        all += turn
+        run(turn.first, talk, Effort.First) { why ->
+            if (turn.first.isBetterThan(old.first)) turn.first.trouble = why
+            else {
+                all[all.lastIndex] = old
+                if (why != null) old.first.trouble = why
+            }
+        }
+    }
+
+    /** What was said so far, without citations: every search counts its pages anew. */
+    private fun talkTo(turn: Turn) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, turn.question)
 
     /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
@@ -99,15 +127,25 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         val part = turn.newCloser()
         turn.closer = part
         turn.deeperTrouble = null
-        run(part, listOf(Said(true, turn.question), Said(false, turn.first.blocks.asText()), Said(true, DEEPER)), Effort.Deeper, empty = { why ->
-            turn.closer = before
-            turn.deeperTrouble = why
-        })
+        run(part, listOf(Said(true, turn.question), Said(false, turn.first.blocks.asText()), Said(true, DEEPER)), Effort.Deeper) { why ->
+            if (part.isBetterThan(before)) part.trouble = why
+            else {
+                turn.closer = before
+                turn.deeperTrouble = why
+            }
+        }
     }
 
-    private fun run(part: Part, talk: List<Said>, effort: Effort, empty: (Trouble?) -> Unit) {
+    /** Another key may do what the last one couldn't. */
+    fun keyChanged() {
+        fun Trouble?.isAboutKey() = this == Trouble.Key || this == Trouble.Credit
+        if (trouble.isAboutKey()) trouble = if (waiting == null) null else Trouble.Service
+        all.lastOrNull()?.first?.let { if (it.trouble.isAboutKey()) it.trouble = Trouble.Service }
+    }
+
+    private fun run(part: Part, talk: List<Said>, effort: Effort, onSettled: (Trouble?) -> Unit) {
         isWorking = true
-        giveUp = { if (part.blocks.isEmpty()) empty(null) }
+        settle = onSettled
         job = scope.launch {
             val why = try {
                 look(talk, effort).collect {
@@ -124,7 +162,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
             // An error can still come in after it was stopped or cleared, and is nobody's business then.
             ensureActive()
             finish(part)
-            if (part.blocks.isEmpty()) empty(why) else part.trouble = why
+            onSettled(why)
         }
     }
 
@@ -132,15 +170,15 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         part?.isWorking = false
         isWorking = false
         job = null
-        giveUp = null
+        settle = null
     }
 
     /** Stops looking. What there is stays; a question with nothing yet goes back to the field. */
     fun stop() {
-        val end = giveUp ?: return
+        val end = settle ?: return
         job?.cancel()
         all.lastOrNull()?.let { it.closer ?: it.first }.also(::finish)
-        end()
+        end(null)
     }
 
     /** Throws everything away. */
@@ -149,5 +187,6 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         finish(null)
         all.clear()
         trouble = null
+        waiting = null
     }
 }
