@@ -25,12 +25,28 @@
     <string name="share">Share</string>
     <string name="open">Open</string>
     <string name="in_answer">In the answer</string>
+    <string name="in_closer">In the closer look</string>
     <string name="also_read">Also read</string>
     <string name="no_sources">This answer has no sources.</string>
     <plurals name="sites">
         <item quantity="one">%d site</item>
         <item quantity="other">%d sites</item>
     </plurals>
+    <plurals name="more_sites">
+        <item quantity="one">%d more site</item>
+        <item quantity="other">%d more sites</item>
+    </plurals>
+    <plurals name="found">
+        <item quantity="one">%d site so far</item>
+        <item quantity="other">%d sites so far</item>
+    </plurals>
+    <string name="deeper">Look deeper</string>
+    <string name="deeper_working">Looking deeper</string>
+    <string name="closer">A closer look</string>
+
+    <!-- Android lists these while a search finishes after someone has left -->
+    <string name="finishing_channel">Finishing a search</string>
+    <string name="finishing">Finishing your search</string>
 
     <!-- Why there is no answer -->
     <string name="offline">You’re offline</string>
@@ -47,6 +63,13 @@
     <string name="unfinished">This answer is unfinished</string>
     <string name="unfinished_offline">The connection was lost. Connect to the internet, then try again.</string>
     <string name="unfinished_service">Perplexity stopped partway. Try again for the whole answer.</string>
+
+    <string name="refused_answer">The answer so far is still here. Check your key, then try again.</string>
+    <string name="no_credit_answer">The answer so far is still here. Add credit to your Perplexity account or use another key, then try again.</string>
+    <string name="not_deeper">Couldn’t look deeper</string>
+    <string name="not_deeper_offline">Your answer is still here. Connect to the internet, then try again.</string>
+    <string name="not_deeper_busy">Your answer is still here. Wait a moment, then try again.</string>
+    <string name="not_deeper_service">Your answer is still here. Try again in a moment.</string>
 
     <!-- The key -->
     <string name="connect_title">Connect Perplexity</string>

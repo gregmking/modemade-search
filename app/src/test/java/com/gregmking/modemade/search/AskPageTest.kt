@@ -1,6 +1,7 @@
 package com.gregmking.modemade.search
 
 import android.app.Activity
+import android.app.Notification
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
@@ -22,7 +23,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
@@ -36,11 +39,14 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowPowerManager
+import org.robolectric.shadows.ShadowSystemClock
 
 private const val QUESTION = "When is the best night to see the Quadrantids?"
 
@@ -100,6 +106,14 @@ class AskPageTest {
         keep("sources-$look")
         opened!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitForAnswer()
+        answers(recorded("deeper")) { headersDelay(1500, TimeUnit.MILLISECONDS) }
+        node(R.string.deeper).performScrollTo().performClick()
+        waitFor(text(R.string.deeper_working))
+        keep("deeper-$look")
+        waitForAnswer()
+        node(R.string.closer).assertExists()
+        node(R.string.deeper).assertDoesNotExist()
+        keep("closer-$look")
     }
     @Test fun `a question gets its answer, in light`() = wholeWay("light")
     @Test @Config(qualifiers = "+night") fun `a question gets its answer, in the dark`() = wholeWay("dark")
@@ -166,7 +180,7 @@ class AskPageTest {
         ask()
         waitForAnswer()
         opened!!.onActivity { app.ask.close() }
-        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        opened!!.moveToState(Lifecycle.State.CREATED)
         assertTrue(app.session.turns.isEmpty())
         assertTrue(app.ask.isOpen)
     }
@@ -289,5 +303,122 @@ class AskPageTest {
         val kept = app.dataDir.walk().filter { it.isFile }.filter { file -> file.readBytes().decodeToString().let { "Quadrantids" in it } }.toList()
         assertEquals(emptyList<Any>(), kept)
         assertNull(org.robolectric.shadows.ShadowLog.getLogs().find { "Quadrantids" in it.msg.orEmpty() })
+    }
+
+    @Test fun `a closer look that fails leaves the answer, and can be tried again`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        answers("", 500)
+        node(R.string.deeper).performScrollTo().performClick()
+        waitFor(text(R.string.not_deeper))
+        node(R.string.deeper).assertDoesNotExist()
+        keep("not-deeper")
+        answers(recorded("deeper"))
+        node(R.string.try_again).performClick()
+        waitForAnswer()
+        node(R.string.closer).assertExists()
+        node(R.string.not_deeper).assertDoesNotExist()
+    }
+
+    /** Leaves for so many seconds, with the time passing only by the clock or also for the app. */
+    private fun away(seconds: Long, isPaused: Boolean = false, back: Boolean = true) {
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        if (isPaused) ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(seconds)) else shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(seconds))
+        if (back) opened!!.moveToState(Lifecycle.State.RESUMED)
+    }
+    private fun answered() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+    }
+
+    @Test fun `an answer is still there just before two minutes`() {
+        answered()
+        away(119)
+        assertEquals(1, app.session.turns.size)
+        // The time starts over.
+        away(119)
+        waitForAnswer()
+    }
+
+    @Test fun `and erased after them, without anyone coming back`() {
+        answered()
+        away(121, back = false)
+        assertTrue(app.isEmpty)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        rule.onNodeWithText(QUESTION).assertDoesNotExist()
+        button(R.string.ask_hint).assertExists()
+    }
+
+    @Test fun `an app that was paused shows nothing old either`() {
+        answered()
+        away(121, isPaused = true)
+        assertTrue(app.isEmpty)
+        rule.waitForIdle()
+        rule.onNodeWithText(QUESTION).assertDoesNotExist()
+    }
+
+    @Test fun `the alarm erases what a paused app could not`() {
+        answered()
+        away(121, isPaused = true, back = false)
+        assertFalse(app.isEmpty)
+        EraseReceiver().onReceive(app, Intent())
+        assertTrue(app.isEmpty)
+    }
+
+    @Test fun `a source can be read for ten minutes, once`() {
+        answered()
+        rule.onAllNodesWithText(sites(10))[0].performScrollTo().performClick()
+        waitFor(text(R.string.in_answer))
+        shadowOf(app).checkActivities(false)
+        rule.onNodeWithText("Quadrantids Meteor Shower").performClick()
+        away(599)
+        assertFalse(app.isEmpty)
+        away(121, back = false)
+        assertTrue(app.isEmpty)
+    }
+
+    @Test fun `half a question is kept and erased the same way`() {
+        open()
+        field.performTextInput("half a")
+        away(60)
+        rule.onNode(hasSetTextAction() and hasText("half a")).assertExists()
+        away(121)
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction() and hasText("half a")).assertDoesNotExist()
+    }
+
+    @Test fun `a search that is left finishes, and Android is told only that`() {
+        open()
+        answers { headersDelay(2, TimeUnit.SECONDS) }
+        ask()
+        waitFor(text(R.string.searching))
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        val started = shadowOf(app).nextStartedService
+        assertEquals(FinishService::class.java.name, started.component!!.className)
+        val service = Robolectric.buildService(FinishService::class.java, started).create().startCommand(0, 1)
+        assertEquals(text(R.string.finishing), shadowOf(service.get()).lastForegroundNotification.extras.getString(Notification.EXTRA_TITLE))
+        assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+        for (i in 0 until 100) {
+            if (!app.session.isWorking) break
+            Thread.sleep(100)
+            shadowOf(app.mainLooper).idle()
+        }
+        assertTrue(app.session.turns.single().first.isWhole)
+        assertEquals(FinishService::class.java.name, shadowOf(app).nextStoppedService.component!!.className)
+        service.destroy()
+        assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        waitForAnswer()
+    }
+
+    @Test fun `nothing runs on after an answer is complete`() {
+        answered()
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertNull(shadowOf(app).nextStartedService)
     }
 }

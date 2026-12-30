@@ -10,11 +10,13 @@ import android.os.Bundle
 import android.os.PersistableBundle
 import androidx.core.net.toUri
 
-/** Opens a page in a browser tab over the panel, so that Back leads to the answer again. Without a browser, nothing happens. */
-internal fun Context.openWeb(address: String) = try {
+/** Opens a page in a browser tab over the panel, so that Back leads to the answer again. False without a browser. */
+internal fun Context.openWeb(address: String): Boolean = try {
     // What makes it a tab, for browsers that know how. Others open as they always do.
     startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }))
+    true
 } catch (_: ActivityNotFoundException) {
+    false
 }
 
 /** Marked as private, so the phone doesn't show it as it is copied. */

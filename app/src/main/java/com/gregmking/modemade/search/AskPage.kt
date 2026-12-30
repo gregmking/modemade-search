@@ -33,6 +33,7 @@ import com.gregmking.modemade.design.api.AppQuestion
 import com.gregmking.modemade.design.api.AppSearching
 import com.gregmking.modemade.design.api.AppSourceList
 import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppWorking
 import com.gregmking.modemade.design.api.AskAlert
 import com.gregmking.modemade.design.api.AskWords
 import com.gregmking.modemade.design.api.LabeledAction
@@ -46,7 +47,7 @@ import kotlinx.coroutines.flow.first
 
 /** Asking, and what came of it. */
 @Composable
-internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (String) -> Unit, onSettings: () -> Unit, onClosed: () -> Unit) {
     // Whose sources are being looked at.
     var listed by remember { mutableStateOf<Turn?>(null) }
     val read = rememberScrollState()
@@ -69,15 +70,16 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
     }
     fun again() {
         val waiting = session.waiting
-        if (session.trouble == null) session.again()
+        if (session.trouble == null) if (last?.first?.trouble != null) session.again() else session.lookDeeper()
         else if (waiting != null) session.ask(waiting, ::back)
         else send()
     }
 
     val haptic = rememberUiHaptics()
-    LaunchedEffect(last) {
-        if (last == null || last.first.blocks.isNotEmpty()) return@LaunchedEffect
-        snapshotFlow { last.first.blocks.isNotEmpty() }.first { it }
+    val part = last?.closer ?: last?.first
+    LaunchedEffect(part) {
+        if (part == null || !part.isWorking || part.blocks.isNotEmpty()) return@LaunchedEffect
+        snapshotFlow { part.blocks.isNotEmpty() }.first { it }
         haptic(UiHaptic.Answer)
     }
     // A follow-up comes to the top, with its answer below it.
@@ -100,12 +102,12 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) list else read,
         sheet = if (last == null) null else ({
-            if (shown != null) Sources(shown)
+            if (shown != null) Sources(shown, onSource)
             else turns.forEachIndexed { i, turn ->
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn) { listed = turn }
+                        Found(turn, session::lookDeeper.takeIf { turn == last && !session.isWorking }) { listed = turn }
                     }
                 }
             }
@@ -116,12 +118,18 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
 /** The same one for as long as it is about the same thing: a new one makes itself felt. */
 @Composable
 private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () -> Unit): AskAlert? {
-    val cut = session.turns.lastOrNull()?.first?.trouble
-    val why = session.trouble ?: cut ?: return null
+    val last = session.turns.lastOrNull()
+    val cut = last?.first?.trouble ?: last?.closer?.trouble
+    val why = session.trouble ?: cut ?: last?.deeperTrouble ?: return null
     val aboutKey = why == Trouble.Key || why == Trouble.Credit
     val (title, detail) = when {
-        why == Trouble.Key -> R.string.refused to R.string.refused_detail
-        why == Trouble.Credit -> R.string.no_credit to R.string.no_credit_detail
+        why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
+        why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
+        session.trouble == null && cut == null -> R.string.not_deeper to when (why) {
+            Trouble.Offline -> R.string.not_deeper_offline
+            Trouble.Busy -> R.string.not_deeper_busy
+            else -> R.string.not_deeper_service
+        }
         session.trouble == null -> R.string.unfinished to if (why == Trouble.Offline) R.string.unfinished_offline else R.string.unfinished_service
         why == Trouble.Offline -> R.string.offline to R.string.offline_detail
         why == Trouble.Busy -> R.string.busy to R.string.busy_detail
@@ -142,32 +150,46 @@ private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () ->
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 
+/** [onDeeper] is there if this question can still be looked into. */
 @Composable
-private fun Found(turn: Turn, onSources: () -> Unit) {
+private fun Found(turn: Turn, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
     val context = LocalContext.current
-    val part = turn.first
+    val first = turn.first
+    val closer = turn.closer
     AppQuestion(turn.question)
-    if (part.blocks.isEmpty()) {
-        // One that was stopped has left by the time this is drawn again.
-        val page = part.pages.lastOrNull()
-        return AppSearching(stringResource(R.string.searching), page?.let { stringResource(R.string.reading, it.site) })
+    if (first.blocks.isEmpty()) return AppSearching(stringResource(R.string.searching), reading(first))
+    AppAnswer(first.blocks, first.sources, sites(R.plurals.sites, first.sources.size), onSources, arriving = first.isWorking)
+    if (first.isWorking) return
+    if (first.sources.isEmpty()) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
+    if (closer != null) {
+        val count = closer.pages.size
+        if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
+            if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
+        AppAnswer(closer.blocks, closer.sources, sites(R.plurals.more_sites, closer.sources.size), onSources, title = stringResource(R.string.closer),
+            sourceCount = turn.sources.size, arriving = closer.isWorking)
+        if (closer.isWorking) return
     }
-    val sources = turn.sources
-    AppAnswer(part.blocks, sources, sites(sources.size), onSources, arriving = part.isWorking)
-    if (part.isWorking) return
-    if (sources.isEmpty()) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
-    val text = part.blocks.asText()
-    AppAnswerActions(LabeledAction(stringResource(R.string.copy), { context.copy(text) }), stringResource(R.string.copied), LabeledAction(stringResource(R.string.share), { context.share(text) }))
+    val text = (first.blocks + closer?.blocks.orEmpty()).asText()
+    // What went wrong has a button of its own, over the field.
+    val isWell = first.trouble == null && turn.deeperTrouble == null && closer?.trouble == null
+    AppAnswerActions(
+        LabeledAction(stringResource(R.string.copy), { context.copy(text) }), stringResource(R.string.copied), LabeledAction(stringResource(R.string.share), { context.share(text) }),
+        deeper = onDeeper?.takeIf { isWell && closer?.isWhole != true }?.let { LabeledAction(stringResource(R.string.deeper), it) },
+    )
 }
 
 @Composable
-private fun sites(count: Int) = pluralStringResource(R.plurals.sites, count, count)
+private fun reading(part: Part) = part.pages.lastOrNull()?.let { stringResource(R.string.reading, it.site) }
 
 @Composable
-private fun Sources(turn: Turn) {
-    val context = LocalContext.current
-    val sources = turn.sources
+private fun sites(words: Int, count: Int) = pluralStringResource(words, count, count)
+
+@Composable
+private fun Sources(turn: Turn, onSource: (String) -> Unit) {
+    val all = turn.sources
     val cited = turn.first.cited
-    val groups = listOf(SourceGroup(stringResource(R.string.in_answer), cited), SourceGroup(stringResource(R.string.also_read), sources - cited.toSet()))
-    AppSourceList(sites(sources.size), groups.filter { it.sources.isNotEmpty() }, stringResource(R.string.open), { context.openWeb(it.url) })
+    val closer = turn.closer?.cited.orEmpty() - cited.toSet()
+    val groups = listOf(R.string.in_answer to cited, R.string.in_closer to closer, R.string.also_read to all - cited.toSet() - closer.toSet())
+    AppSourceList(sites(R.plurals.sites, all.size), groups.filter { it.second.isNotEmpty() }.map { (title, sources) -> SourceGroup(stringResource(title), sources) },
+        stringResource(R.string.open), { onSource(it.url) })
 }

@@ -74,6 +74,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         private set
     var isWorking by mutableStateOf(false)
         private set
+    /** Called when a search is over, however it ended. */
+    var onIdle: () -> Unit = {}
     private var job: Job? = null
     /** Settles what becomes of the part being worked on. */
     private var settle: ((Trouble?) -> Unit)? = null
@@ -140,7 +142,9 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     fun keyChanged() {
         fun Trouble?.isAboutKey() = this == Trouble.Key || this == Trouble.Credit
         if (trouble.isAboutKey()) trouble = if (waiting == null) null else Trouble.Service
-        all.lastOrNull()?.first?.let { if (it.trouble.isAboutKey()) it.trouble = Trouble.Service }
+        val turn = all.lastOrNull() ?: return
+        for (part in listOfNotNull(turn.first, turn.closer)) if (part.trouble.isAboutKey()) part.trouble = Trouble.Service
+        if (turn.deeperTrouble.isAboutKey()) turn.deeperTrouble = null
     }
 
     private fun run(part: Part, talk: List<Said>, effort: Effort, onSettled: (Trouble?) -> Unit) {
@@ -171,6 +175,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         isWorking = false
         job = null
         settle = null
+        onIdle()
     }
 
     /** Stops looking. What there is stays; a question with nothing yet goes back to the field. */
