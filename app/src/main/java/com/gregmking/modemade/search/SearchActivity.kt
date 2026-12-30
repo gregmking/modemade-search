@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.gregmking.modemade.design.api.ModemadeTheme
@@ -27,19 +28,20 @@ class SearchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ready = app.settings.hasKey
         if (!ready && savedInstanceState == null) openSettings()
-        val state = app.ask
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (ready) AskPage(state, app.session, ::openSettings, ::leave)
+                if (ready) key(app.ask) { AskPage(app.ask, app.session, ::openSource, ::openSettings, ::leave) }
             }
         }
     }
 
     override fun onStop() {
-        super.onStop()
-        // It was on its way out, and nobody will see the rest of that.
+        // It was on its way out, and nobody will see the rest of that. Then there is nothing to keep either.
         if (!app.ask.isOpen && !isFinishing) leave()
+        super.onStop()
     }
+
+    private fun openSource(address: String) { app.leaving.isReading = openWeb(address) }
 
     private fun leave() {
         app.forget()

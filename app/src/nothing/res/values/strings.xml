@@ -6,4 +6,8 @@
         <item quantity="one">Source</item>
         <item quantity="other">Sources</item>
     </plurals>
+    <plurals name="more_sites">
+        <item quantity="one">Source</item>
+        <item quantity="other">Sources</item>
+    </plurals>
 </resources>

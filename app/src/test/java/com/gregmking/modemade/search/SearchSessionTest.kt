@@ -177,6 +177,24 @@ class SearchSessionTest {
         assertEquals(cut, session.turns.single().closer)
     }
 
+    @Test fun lookingDeeperIntoAFollowUpHearsWhatCameBefore() {
+        ask()
+        comes(Found.Text("Soon"))
+        ends()
+        ask("And in Rome?")
+        comes(Found.Text("Later"))
+        ends()
+        session.lookDeeper()
+        scope.runCurrent()
+        assertEquals(listOf("When?", "Soon", "And in Rome?", "Later", DEEPER), said.map { it.text })
+        comes(Found.Text("- **More:** yes"))
+        ends(IOException())
+        // One that broke off isn't part of it.
+        session.lookDeeper()
+        scope.runCurrent()
+        assertEquals(listOf("When?", "Soon", "And in Rome?", "Later", DEEPER), said.map { it.text })
+    }
+
     @Test fun aFollowUpHearsEarlierAnswersWithoutTheirCitations() {
         ask()
         comes(Found.Pages(listOf(page(1, "a"))), Found.Text("Soon. [1]\n\nIt is **near**. [1]"))

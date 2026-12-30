@@ -74,6 +74,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         private set
     var isWorking by mutableStateOf(false)
         private set
+    /** Called when a search is over, however it ended. */
+    var onIdle: () -> Unit = {}
     private var job: Job? = null
     /** Settles what becomes of the part being worked on. */
     private var settle: ((Trouble?) -> Unit)? = null
@@ -85,7 +87,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     fun ask(question: String, onReturned: (String) -> Boolean) {
         if (isWorking || question.isBlank()) return
         val turn = Turn(question.trim())
-        val talk = talkTo(turn)
+        val talk = talkTo(turn.question)
         trouble = null
         waiting = null
         all += turn
@@ -105,7 +107,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         if (isWorking || old.first.trouble == null) return
         all -= old
         val turn = Turn(old.question)
-        val talk = talkTo(turn)
+        val talk = talkTo(turn.question)
         all += turn
         run(turn.first, talk, Effort.First) { why ->
             if (turn.first.isBetterThan(old.first)) turn.first.trouble = why
@@ -117,17 +119,19 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     }
 
     /** What was said so far, without citations: every search counts its pages anew. */
-    private fun talkTo(turn: Turn) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, turn.question)
+    private fun talkTo(question: String) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, question)
 
     /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
         val turn = all.lastOrNull() ?: return
         if (isWorking || turn.closer?.isWhole == true || turn.first.text.isBlank()) return
         val before = turn.closer
+        turn.closer = null
+        val talk = talkTo(DEEPER)
         val part = turn.newCloser()
         turn.closer = part
         turn.deeperTrouble = null
-        run(part, listOf(Said(true, turn.question), Said(false, turn.first.blocks.asText()), Said(true, DEEPER)), Effort.Deeper) { why ->
+        run(part, talk, Effort.Deeper) { why ->
             if (part.isBetterThan(before)) part.trouble = why
             else {
                 turn.closer = before
@@ -140,7 +144,9 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     fun keyChanged() {
         fun Trouble?.isAboutKey() = this == Trouble.Key || this == Trouble.Credit
         if (trouble.isAboutKey()) trouble = if (waiting == null) null else Trouble.Service
-        all.lastOrNull()?.first?.let { if (it.trouble.isAboutKey()) it.trouble = Trouble.Service }
+        val turn = all.lastOrNull() ?: return
+        for (part in listOfNotNull(turn.first, turn.closer)) if (part.trouble.isAboutKey()) part.trouble = Trouble.Service
+        if (turn.deeperTrouble.isAboutKey()) turn.deeperTrouble = null
     }
 
     private fun run(part: Part, talk: List<Said>, effort: Effort, onSettled: (Trouble?) -> Unit) {
@@ -171,6 +177,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         isWorking = false
         job = null
         settle = null
+        onIdle()
     }
 
     /** Stops looking. What there is stays; a question with nothing yet goes back to the field. */

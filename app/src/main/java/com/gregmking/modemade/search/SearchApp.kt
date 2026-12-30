@@ -1,6 +1,9 @@
 package com.gregmking.modemade.search
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.gregmking.modemade.design.api.AppAskState
 import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
@@ -22,11 +25,20 @@ open class SearchApp : Application() {
             }
         }
     }
-    internal var ask = AppAskState()
+    internal var ask by mutableStateOf(AppAskState())
         private set
+    internal val leaving by lazy { Leaving(this) }
+    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty()
 
-    /** The panel is gone, and everything in it. */
+    override fun onCreate() {
+        super.onCreate()
+        registerActivityLifecycleCallbacks(leaving)
+        session.onIdle = { FinishService.stop(this) }
+    }
+
+    /** The panel is gone, or was left for too long, and so is everything in it. */
     internal fun forget() {
+        leaving.settle()
         session.clear()
         ask = AppAskState()
     }
