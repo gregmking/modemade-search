@@ -11,6 +11,8 @@
     <string name="ask_title">What’s the question?</string>
     <string name="ask_note">Gone when you close it</string>
     <string name="ask_hint">Ask anything</string>
+    <!-- On the small widget. -->
+    <string name="ask">Ask</string>
     <string name="ask_follow_up">Ask a follow-up</string>
     <string name="ask_send">Search</string>
     <string name="ask_stop">Stop</string>

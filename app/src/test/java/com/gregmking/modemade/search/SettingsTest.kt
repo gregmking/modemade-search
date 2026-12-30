@@ -164,16 +164,22 @@ class SettingsTest {
         assertEquals(SearchActivity::class.java.name, found!!.activityInfo.name)
     }
 
-    @Test fun `the widget opens the panel`() {
-        val widget = AskWidget.views(app).apply(app, FrameLayout(app))
-        widget.findViewById<View>(R.id.ask).performClick()
-        assertEquals(SearchActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+    private fun drawWidget(name: String) {
         val density = app.resources.displayMetrics.density
-        val (wide, high) = (350 * density).toInt() to (90 * density).toInt()
-        widget.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
-        widget.layout(0, 0, wide, high)
-        createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget")
+        for ((layout, width) in listOf(R.layout.widget_small to 80, R.layout.widget_half to 176, R.layout.widget to 368)) {
+            val widget = AskWidget.view(app, layout).apply(app, FrameLayout(app))
+            val ask = widget.findViewById<View>(R.id.ask)
+            ask.performClick()
+            assertEquals(SearchActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+            val (wide, high) = (width * density).toInt() to (80 * density).toInt()
+            widget.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
+            widget.layout(0, 0, wide, high)
+            assertTrue("$width: ${ask.height}", ask.height >= 48 * density)
+            createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget-$width-$name")
+        }
     }
+    @Test fun `every size of the widget opens the panel`() = drawWidget("light")
+    @Test @Config(qualifiers = "+night") fun `and in the dark`() = drawWidget("dark")
 
     /** Robolectric can't open anything from a tile on a newer Android. */
     @Test @Config(sdk = [33]) fun `the tile opens the panel, on a locked phone once it is unlocked`() {

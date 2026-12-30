@@ -4,7 +4,7 @@
     android:initialLayout="@layout/widget"
     android:maxResizeHeight="110dp"
     android:minHeight="40dp"
-    android:minResizeWidth="110dp"
+    android:minResizeWidth="40dp"
     android:minWidth="180dp"
     android:previewLayout="@layout/widget"
     android:resizeMode="horizontal"
