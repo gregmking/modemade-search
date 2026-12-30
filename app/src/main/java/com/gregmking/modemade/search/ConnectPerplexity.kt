@@ -43,7 +43,7 @@ private const val KEYS = "https://console.perplexity.ai"
 
 /** The key is never shown again once it is kept, and never goes into saved state. */
 @Composable
-internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> Boolean, onDone: () -> Unit) {
+internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> Boolean, onSaved: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val field = remember { TextFieldState() }
@@ -71,7 +71,10 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
                 }
             }
             busy = false
-            if (problem == null) onDone()
+            if (problem == null) {
+                onSaved()
+                onDone()
+            }
         }
     }
 
@@ -97,8 +100,8 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
                 AppSymbol(UiSymbol.OpenLink, modifier = Modifier.offset(x = -Modemade.tokens.spacing.textButtonInset + 8.dp).size(18.dp), tint = Modemade.tokens.colors.accent)
             }
             if (stored) AppButton(stringResource(R.string.key_remove), {
-                settings.removeKey()
-                stored = false
+                stored = !settings.removeKey()
+                problem = if (stored) R.string.key_not_removed else null
             }, lined, ButtonKind.Text, !busy)
         }
     }

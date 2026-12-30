@@ -1,11 +1,12 @@
 package com.gregmking.modemade.search
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Base64
-import androidx.core.content.edit
 import java.io.IOException
 
 /** Kept in the app's private storage, and never backed up. */
+@SuppressLint("UseKtx") // The shorter way to edit doesn't say whether it worked.
 internal class Settings(context: Context, private val vault: Vault) {
     private val prefs = context.getSharedPreferences("search", Context.MODE_PRIVATE)
 
@@ -23,13 +24,13 @@ internal class Settings(context: Context, private val vault: Vault) {
 
     /** Whether it was kept. */
     fun saveKey(key: String): Boolean = try {
-        prefs.edit(commit = true) { putString(KEY, Base64.encodeToString(vault.encrypt(key.trim().toByteArray(), KEY), Base64.NO_WRAP)) }
-        this.key == key.trim()
+        prefs.edit().putString(KEY, Base64.encodeToString(vault.encrypt(key.trim().toByteArray(), KEY), Base64.NO_WRAP)).commit() && this.key == key.trim()
     } catch (_: IOException) {
         false
     }
 
-    fun removeKey() = prefs.edit(commit = true) { remove(KEY) }
+    /** Whether it is gone. */
+    fun removeKey(): Boolean = prefs.edit().remove(KEY).commit()
 
     private companion object {
         const val KEY = "perplexity_key"

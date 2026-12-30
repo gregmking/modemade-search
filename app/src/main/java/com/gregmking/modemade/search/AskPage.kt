@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,11 +57,21 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
     val shown = listed?.takeIf { it in turns }
 
     // A question that got no answer goes back to where it was typed, unless there is another by now.
-    fun back(question: String) { if (state.field.text.isBlank()) state.field.setTextAndPlaceCursorAtEnd(question) }
+    fun back(question: String): Boolean {
+        if (state.field.text.isNotBlank()) return false
+        state.field.setTextAndPlaceCursorAtEnd(question)
+        return true
+    }
     fun send() {
         val question = state.field.text.toString()
         state.field.clearText()
         session.ask(question, ::back)
+    }
+    fun again() {
+        val waiting = session.waiting
+        if (session.trouble == null) session.again()
+        else if (waiting != null) session.ask(waiting, ::back)
+        else send()
     }
 
     val haptic = rememberUiHaptics()
@@ -84,7 +96,7 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
         onSend = ::send, onSettings = onSettings, onNew = { session.clear(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) ({ listed = null }) else null,
-        alert = alert(session, state, ::send, onSettings).takeIf { shown == null },
+        alert = alert(session, ::again, onSettings).takeIf { shown == null },
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) list else read,
         sheet = if (last == null) null else ({
@@ -101,25 +113,33 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSettings: () 
     )
 }
 
+/** The same one for as long as it is about the same thing: a new one makes itself felt. */
 @Composable
-private fun alert(session: SearchSession, state: AppAskState, onSend: () -> Unit, onSettings: () -> Unit): AskAlert? {
-    val again = stringResource(R.string.try_again)
+private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () -> Unit): AskAlert? {
     val cut = session.turns.lastOrNull()?.first?.trouble
-    val why = session.trouble
-    val key = LabeledAction(stringResource(R.string.check_key), onSettings)
-    val send = LabeledAction(again, onSend, enabled = state.field.text.isNotBlank())
-    return when {
-        why != null -> when (why) {
-            Trouble.Offline -> AskAlert(stringResource(R.string.offline), stringResource(R.string.offline_detail), send)
-            Trouble.Key -> AskAlert(stringResource(R.string.refused), stringResource(R.string.refused_detail), key)
-            Trouble.Credit -> AskAlert(stringResource(R.string.no_credit), stringResource(R.string.no_credit_detail), key)
-            Trouble.Busy -> AskAlert(stringResource(R.string.busy), stringResource(R.string.busy_detail), send)
-            Trouble.Service -> AskAlert(stringResource(R.string.service), stringResource(R.string.service_detail), send)
-        }
-        cut != null -> AskAlert(stringResource(R.string.unfinished), stringResource(if (cut == Trouble.Offline) R.string.unfinished_offline else R.string.unfinished_service),
-            LabeledAction(again, session::again))
-        else -> null
+    val why = session.trouble ?: cut ?: return null
+    val aboutKey = why == Trouble.Key || why == Trouble.Credit
+    val (title, detail) = when {
+        why == Trouble.Key -> R.string.refused to R.string.refused_detail
+        why == Trouble.Credit -> R.string.no_credit to R.string.no_credit_detail
+        session.trouble == null -> R.string.unfinished to if (why == Trouble.Offline) R.string.unfinished_offline else R.string.unfinished_service
+        why == Trouble.Offline -> R.string.offline to R.string.offline_detail
+        why == Trouble.Busy -> R.string.busy to R.string.busy_detail
+        else -> R.string.service to R.string.service_detail
     }
+    val focus = LocalFocusManager.current
+    val haptic = rememberUiHaptics()
+    val act by rememberUpdatedState {
+        if (aboutKey) onSettings()
+        else {
+            haptic(UiHaptic.Send)
+            // The answer needs the room the keyboard takes.
+            focus.clearFocus()
+            onAgain()
+        }
+    }
+    val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(if (aboutKey) R.string.check_key else R.string.try_again), {}))
+    return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 
 @Composable

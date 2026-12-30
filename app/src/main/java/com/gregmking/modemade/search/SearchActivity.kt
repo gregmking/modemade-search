@@ -17,7 +17,9 @@ class SearchActivity : ComponentActivity() {
     private var ready by mutableStateOf(false)
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         ready = app.settings.hasKey
-        if (!ready) finish()
+        if (it.resultCode == RESULT_OK) app.session.keyChanged()
+        // Tapping the app's icon clears the page away, which isn't leaving it: whoever does that has just copied a key.
+        if (!ready) if (it.resultCode == RESULT_CANCELED) openSettings() else leave()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,13 +30,23 @@ class SearchActivity : ComponentActivity() {
         val state = app.ask
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (ready) AskPage(state, app.session, ::openSettings) {
-                    app.forget()
-                    finishAndRemoveTask()
-                }
+                if (ready) AskPage(state, app.session, ::openSettings, ::leave)
             }
         }
     }
 
-    private fun openSettings() = settings.launch(Intent(this, SettingsActivity::class.java))
+    override fun onStop() {
+        super.onStop()
+        // It was on its way out, and nobody will see the rest of that.
+        if (!app.ask.isOpen && !isFinishing) leave()
+    }
+
+    private fun leave() {
+        app.forget()
+        finishAndRemoveTask()
+    }
+
+    internal fun openSettings() {
+        settings.launch(Intent(this, SettingsActivity::class.java))
+    }
 }

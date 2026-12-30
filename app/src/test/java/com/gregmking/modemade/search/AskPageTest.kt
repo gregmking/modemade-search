@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import android.app.Activity
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
@@ -124,6 +125,50 @@ class AskPageTest {
         node(R.string.check_key).performClick()
         rule.waitForIdle()
         opened!!.onActivity { assertEquals(SettingsActivity::class.java.name, shadowOf(it).nextStartedActivityForResult.intent.component!!.className) }
+        // With a new key nothing is wrong any more.
+        opened!!.onActivity { app.session.keyChanged() }
+        rule.waitForIdle()
+        node(R.string.refused).assertDoesNotExist()
+    }
+
+    @Test fun `taking the key away erases what was asked`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        app.settings.removeKey()
+        opened!!.onActivity {
+            (it as SearchActivity).openSettings()
+            shadowOf(it).receiveResult(shadowOf(it).nextStartedActivityForResult.intent, SettingsActivity.LEFT, Intent())
+            assertTrue(it.isFinishing)
+        }
+        assertTrue(app.session.turns.isEmpty())
+    }
+
+    @Test fun `a question waits while the next one is being written`() {
+        open()
+        answers("", 500) { headersDelay(3, TimeUnit.SECONDS) }
+        ask()
+        waitFor(text(R.string.searching))
+        field.performTextInput("and in")
+        waitFor(text(R.string.service))
+        rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
+        answers()
+        node(R.string.try_again).performClick()
+        waitForAnswer()
+        assertEquals(QUESTION, app.session.turns.single().question)
+        rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
+    }
+
+    @Test fun `leaving while it closes erases too`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        opened!!.onActivity { app.ask.close() }
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertTrue(app.session.turns.isEmpty())
+        assertTrue(app.ask.isOpen)
     }
 
     @Test fun `an answer that breaks off stays, and can be asked for again`() {
@@ -197,7 +242,11 @@ class AskPageTest {
         opened!!.onActivity {
             val page = shadowOf(it).nextStartedActivityForResult
             assertEquals(SettingsActivity::class.java.name, page.intent.component!!.className)
-            shadowOf(it).receiveResult(page.intent, 0, Intent())
+            // The icon was tapped: back to the page.
+            shadowOf(it).receiveResult(page.intent, Activity.RESULT_CANCELED, Intent())
+            assertFalse(it.isFinishing)
+            val next = shadowOf(it).nextStartedActivityForResult
+            shadowOf(it).receiveResult(next.intent, SettingsActivity.LEFT, Intent())
             assertTrue(it.isFinishing)
         }
     }

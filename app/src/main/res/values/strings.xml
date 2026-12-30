@@ -63,5 +63,6 @@
     <string name="key_no_credit">This key’s account has no credit. Add some at Perplexity, then try again.</string>
     <string name="key_offline">You’re offline, so the key couldn’t be checked.</string>
     <string name="key_unknown">Perplexity couldn’t check the key. Try again in a moment.</string>
+    <string name="key_not_removed">This phone couldn’t remove the key. Try again.</string>
     <string name="key_not_kept">This phone couldn’t store the key. Try again.</string>
 </resources>
