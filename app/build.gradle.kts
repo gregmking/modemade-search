@@ -19,7 +19,12 @@ android {
     testOptions {
         unitTests.all {
             it.maxParallelForks = 2
-            it.systemProperty("skin", if ("Nothing" in it.name) "nothing" else "material")
+            val skin = if ("Nothing" in it.name) "nothing" else "material"
+            it.systemProperty("skin", skin)
+            // The drawn screens come back with a cached result.
+            val screens = layout.buildDirectory.dir("screens/$skin")
+            it.outputs.dir(screens)
+            it.systemProperty("screens", screens.get().asFile.path)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.gregmking.modemade.search
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -21,13 +22,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.xmlpull.v1.XmlPullParser
 import java.io.File
 
 /** Which skin these tests were built with. */
 internal val skinName: String get() = checkNotNull(System.getProperty("skin"))
 
 /** Drawings to look at, in app/build/screens. */
-internal fun Bitmap.keep(name: String) = File("build/screens/$skinName/$name.png").run {
+internal fun Bitmap.keep(name: String) = File(checkNotNull(System.getProperty("screens")), "$name.png").run {
     parentFile?.mkdirs()
     outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
@@ -78,5 +80,20 @@ class LookTest {
         whole.keep("icon")
     }
 
-    @Test fun `nothing is backed up`() = assertEquals(0, context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP)
+    @Test fun `nothing is backed up or moved to another phone`() {
+        assertEquals(0, context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+        val left = mutableMapOf<String, Set<String>>()
+        var section = ""
+        val rules = context.resources.getXml(R.xml.data_extraction)
+        while (rules.next() != XmlPullParser.END_DOCUMENT) if (rules.eventType == XmlPullParser.START_TAG) when (rules.name) {
+            "cloud-backup", "device-transfer" -> { section = rules.name; left[section] = PLACES }
+            "exclude" -> if (rules.getAttributeValue(null, "path") == ".") left[section] = left.getValue(section) - rules.getAttributeValue(null, "domain")
+        }
+        assertEquals(mapOf("cloud-backup" to emptySet<String>(), "device-transfer" to emptySet()), left)
+    }
+
+    private companion object {
+        /** Everywhere Android can take an app's data from. */
+        val PLACES = listOf("root", "file", "database", "sharedpref").flatMap { listOf(it, "device_$it") }.toSet() + "external"
+    }
 }
