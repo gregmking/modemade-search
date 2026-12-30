@@ -37,6 +37,8 @@ open class SearchApp : Application() {
     internal open val reader by lazy { AttachmentReader(this) }
     internal val attachments by lazy { Attachments(MainScope(), reader) { session.turns.flatMap { it.attachments } } }
     internal val screen = Screen()
+    internal open val voice: Reader by lazy { PhoneReader(this) }
+    internal val speaking by lazy { Speaking(MainScope(), voice, ::languageOf) }
     internal open val ears: Ears by lazy { PhoneEars(this) }
     internal val listening by lazy { Listening(ears, settings) }
     internal var ask by mutableStateOf(AppAskState())
@@ -55,6 +57,7 @@ open class SearchApp : Application() {
     /** Writes what is said where it could be typed. */
     internal fun listen() {
         val field = ask.field
+        speaking.stop()
         listening.start(field.text.toString()) { field.setTextAndPlaceCursorAtEnd(it) }
     }
 
@@ -65,6 +68,8 @@ open class SearchApp : Application() {
         listening.forgetTrouble()
         attachments.clear()
         screen.forget()
+        speaking.stop()
+        speaking.forgetTrouble()
         session.clear()
         ask = AppAskState()
         reading = Reading()

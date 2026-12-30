@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -552,5 +553,68 @@ class AskPageTest {
         button(R.string.talk).performClick()
         waitFor(text(R.string.deaf_busy))
         field.assertIsDisplayed()
+    }
+
+    private val listen get() = rule.onNode((hasText(text(R.string.listen)) or hasContentDescription(text(R.string.listen))) and hasClickAction())
+    private fun pass() { rule.waitForIdle(); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() }
+    /** Its line never rests either. */
+    private fun startReading() {
+        rule.mainClock.autoAdvance = false
+        listen.performScrollTo().performClick()
+        rule.waitUntil(10_000) { pass(); app.voice.pieces != null }
+        rule.runOnUiThread { app.voice.hearer.onWord() }
+        pass()
+    }
+
+    @Test fun `an answer is read aloud only when asked, and until it is stopped`() {
+        answered()
+        assertNull(app.voice.pieces)
+        startReading()
+        assertTrue(app.voice.pieces!!.none { "[" in it || "*" in it })
+        node(R.string.reading_aloud).assertIsDisplayed()
+        keep("reading")
+        rule.onAllNodes((hasText(text(R.string.ask_stop)) or hasContentDescription(text(R.string.ask_stop)))).onFirst().performClick()
+        pass()
+        assertNull(app.voice.pieces)
+        listen.assertExists()
+    }
+
+    @Test fun `reading ends by itself, and when someone leaves or closes`() {
+        answered()
+        startReading()
+        val before = app.voice.hearer
+        rule.runOnUiThread { app.voice.hearer.onEnd() }
+        pass()
+        assertNull(app.speaking.turn)
+        startReading()
+        // The one before has no say in it any more.
+        rule.runOnUiThread { before.onEnd() }
+        pass()
+        assertTrue(app.speaking.turn != null)
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertNull(app.voice.pieces)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        pass()
+        startReading()
+        rule.runOnUiThread { app.forget() }
+        assertNull(app.voice.pieces)
+    }
+
+    @Test fun `talking ends reading`() {
+        answered()
+        startReading()
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        rule.runOnUiThread { app.listen() }
+        assertNull(app.voice.pieces)
+        rule.runOnUiThread { app.listening.cancel() }
+    }
+
+    @Test fun `a phone without a voice says so`() {
+        answered()
+        startReading()
+        rule.runOnUiThread { app.voice.hearer.onFailed() }
+        rule.mainClock.autoAdvance = true
+        waitFor(text(R.string.mute))
+        listen.assertExists()
     }
 }

@@ -90,6 +90,34 @@ internal fun List<AnswerBlock>.asText(): String = joinToString("\n\n") { block -
     }
 }
 
+/** An answer to be read aloud, in pieces with a pause between them: no marks, and nobody names a source in the middle of a sentence. */
+internal fun List<AnswerBlock>.aloud(): List<String> = flatMap { block ->
+    when (block) {
+        is AnswerBlock.Lead -> listOf(words(block.text))
+        is AnswerBlock.Paragraph -> listOf(words(block.text))
+        is AnswerBlock.Heading -> listOf(block.text)
+        // The cells of a table.
+        is AnswerBlock.Plain -> block.text.lines().map { it.trim().replace(Columns, ", ") }
+        is AnswerBlock.Points -> block.points.map { (it.label?.let { label -> "$label: " } ?: "") + words(it.text) }
+    }
+}.flatMap(::bites).filter { piece -> piece.any(Char::isLetterOrDigit) }
+
+/** No longer than a phone's voice takes at once, and not cut within a sentence if that can be helped. */
+private fun bites(text: String): List<String> {
+    val bites = mutableListOf<String>()
+    var left = text
+    while (left.length > BITE) {
+        val end = SentenceEnd.findAll(left.take(BITE)).lastOrNull()?.range?.last ?: left.lastIndexOf(' ', BITE - 1).takeIf { it > 0 } ?: (BITE - 1)
+        bites += left.take(end + 1).trim()
+        left = left.substring(end + 1)
+    }
+    return bites + left.trim()
+}
+
+private const val BITE = 1000
+private val Columns = Regex(" {3,}")
+private val SentenceEnd = Regex("""[.!?]\s|[。！？]""")
+
 private val Quote = Regex("""^\s*(?:>\s?)+""")
 private val OneLineFence = Regex("""```([^`]+)```""")
 private val Divider = Regex("""([-*_])(?:\s*\1){2,}""")

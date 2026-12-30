@@ -62,6 +62,10 @@
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
     <string name="share">Share</string>
+    <string name="listen">Listen</string>
+    <string name="reading_aloud">Reading aloud</string>
+    <string name="mute">This phone can’t read aloud</string>
+    <string name="mute_detail">Set up a voice under text-to-speech in Android’s settings.</string>
     <string name="open">Open</string>
     <string name="in_answer">In the answer</string>
     <string name="in_closer">In the closer look</string>

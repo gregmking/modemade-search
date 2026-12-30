@@ -17,6 +17,7 @@ internal class TestApp : SearchApp() {
     var pages: (ByteArray) -> Pages = { Pages(1, null) }
     override val reader by lazy { AttachmentReader(this) { pages(it) } }
     override val ears = FakeEars()
+    override val voice = FakeVoice()
 
     fun connect(provider: Provider = perplexity) = assertTrue(settings.saveKey(provider, "key") && settings.choose(provider))
 }

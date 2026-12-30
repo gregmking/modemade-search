@@ -48,6 +48,15 @@ class AnswerTextTest {
         assertEquals(AnswerBlock.Plain("Name   Size\nA      1"), read("| Name | Size |\n|---|:--|\n| A | 1 [2] |").single())
     }
 
+    @Test fun readAloudThereAreNoMarksAndNoSources() {
+        assertEquals(listOf("The night of January 3.", "Where to look: northeast.", "Name, Size", "A, 1"),
+            read("The night of **January 3**. [1]\n\n- **Where to look:** northeast. [2]\n\n---\n\n| Name | Size |\n|---|:--|\n| A | 1 [2] |").aloud())
+        val long = read("It is so. ".repeat(250)).aloud()
+        assertEquals("It is so. ".repeat(250).trim(), long.joinToString(" "))
+        assertTrue(long.all { it.length <= 1000 && it.endsWith(".") })
+        assertEquals(2500, read("a".repeat(2500)).aloud().sumOf { it.length })
+    }
+
     @Test fun headingsAndNumberedPoints() {
         val blocks = read("Yes.\n\n## Why\n\n1. One\n2. Two\n   more", lead = true)
         assertEquals(AnswerBlock.Heading("Why"), blocks[1])

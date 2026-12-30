@@ -32,6 +32,15 @@ internal fun Context.openAssistantSetting() {
     }
 }
 
+/** Where Android keeps the voices that read aloud. Its page has no public name. */
+internal fun Context.openVoiceSettings() {
+    for (page in listOf("com.android.settings.TTS_SETTINGS", Settings.ACTION_ACCESSIBILITY_SETTINGS)) try {
+        return startActivity(Intent(page))
+    } catch (_: ActivityNotFoundException) {
+        continue
+    }
+}
+
 /** Where someone can allow what they turned down. */
 internal fun Context.openAppSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
 
