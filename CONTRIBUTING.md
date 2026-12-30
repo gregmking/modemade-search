@@ -1,0 +1,20 @@
+# Contributing to Modemade Search
+
+Clone with `--recurse-submodules`, or run `git submodule update --init`. You need JDK 21, the Android SDK 37.2 and a phone with Android 13 or newer to try the app.
+
+```sh
+./gradlew :app:installMaterialDebug
+./gradlew :app:installNothingDebug
+```
+
+| Variant | Application ID | Signing |
+| --- | --- | --- |
+| materialDebug | com.gregmking.modemade.search.material.debug | Android debug key |
+| nothingDebug | com.gregmking.modemade.search.nothing.debug | Android debug key |
+| materialRelease, nothingRelease | com.gregmking.modemade.search | signed for each release |
+
+## Changes
+
+The checks, and what must stay as it is, are in [AGENTS.md](AGENTS.md). CI runs the same ones on debug builds.
+
+Work on a branch and open a pull request to `main`. Never commit keys or signing files. Releases need the owner's decision.

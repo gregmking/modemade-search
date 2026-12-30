@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="product_name" translatable="false">Modemade Search</string>
+    <string name="app_name">@string/product_name</string>
+    <!-- Under the icon, where the full name would be cut off. -->
+    <string name="launcher_name">Search</string>
+    <string name="back">Back</string>
+    <string name="early_title">Not ready yet</string>
+    <string name="early_text">This is an early build of Modemade Search. You can’t ask it anything yet.</string>
+</resources>
