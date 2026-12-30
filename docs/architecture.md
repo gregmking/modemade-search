@@ -15,6 +15,7 @@ One app, two looks, no backend. A question goes from the phone straight to the p
 | `Prompt` | What a provider is told besides the question. Each adds its own rule for citing |
 | `Listening` | Writes down what someone says, through every pause, until they say they are done |
 | `Recognizer`, `Microphone` | The phone's own speech recognition, and the sound it gets |
+| `Attachment`, `Attachments`, `AttachmentReader` | Photos, PDFs and text files that go along with a question: reading them, making photos smaller, and the limits |
 | `AnswerText` | Turns the answer's Markdown and citations into blocks the shared components draw |
 | `Leaving`, `FinishService` | How long everything is kept after someone leaves, and a search that is still running then |
 | `Settings`, `Vault` | Who answers, and a key for each provider and someone's own instructions, encrypted |
@@ -41,6 +42,12 @@ Recognizers differ, so there are four ways to use one, tried in this order: on t
 | Stop | The same with 1 second, and the words can be edited |
 | Leaving, or 2 minutes without a word | The words stay, and nothing is sent |
 
+## Photos and files
+
+Android's own pickers and the share sheet hand over addresses, so no permission is needed. `AttachmentReader` reads them into memory. A photo becomes a JPEG of at most 1,568 pixels, which leaves its location and other details behind. A PDF is opened once to count its pages, from a file that only exists in memory. A question takes 5 things, a PDF 50 pages, and a conversation 20 MB. Everything is sent again with each follow-up and closer look, because no provider keeps the conversation for us. `Connection` writes a request while it is sent rather than building it first, which would take several times the memory.
+
+Prompt caching is left out: the instructions hold the time, so a follow-up would rarely find anything in the cache, and filling it costs extra.
+
 ## Providers
 
 The panel opens once someone has chosen a provider and there is a key for it. The choice is saved last, so leaving halfway leaves none. Without the key in use, the choice comes back.
@@ -50,6 +57,8 @@ Every provider hands over text with marks such as `[web:1]`, and fails with a `R
 ### Perplexity
 
 It uses the [agent API](https://docs.perplexity.ai/docs/agent-api/effort). The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured on 2026-12-30 with 20 questions each: 1.3 and 5.9 seconds for a typical one, 3.0 and 15.7 for the slowest. Our instructions replace Perplexity's own, so `Prompt` has to say everything, including how to cite.
+
+Photos and PDFs go along as `input_image` and `input_file`. Both efforts run on an OpenAI model, which takes them according to [Perplexity](https://docs.perplexity.ai/docs/agent-api/working-with-files). That hasn't been tried with a real key yet.
 
 `store: false` only keeps an answer from being fetched again. It doesn't make Perplexity forget it, so the app never says that it does.
 

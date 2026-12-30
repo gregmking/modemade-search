@@ -21,6 +21,26 @@
     <string name="ask_close">Close</string>
     <string name="ask_new">New question</string>
     <string name="ask_back">Back to the answer</string>
+    <!-- What goes along with a question -->
+    <string name="add_something">Add photos or files</string>
+    <string name="photos">Photos</string>
+    <string name="files">Files</string>
+    <string name="photo">Photo</string>
+    <string name="file">File</string>
+    <string name="adding">Adding…</string>
+    <string name="remove">Remove %1$s</string>
+    <string name="ask_photo">Ask about this photo</string>
+    <string name="ask_file">Ask about this file</string>
+    <string name="ask_these">Ask about these</string>
+    <string name="ok">OK</string>
+    <string name="unfit_kind">Search can’t read this kind of file</string>
+    <string name="unfit_kind_detail">You can add photos, PDFs and plain text.</string>
+    <string name="unfit_size">That’s too much for one question</string>
+    <string name="unfit_size_detail">You can add up to 5 things and 20 MB in all. A PDF can have up to 50 pages.</string>
+    <string name="unfit_locked">This PDF has a password</string>
+    <string name="unfit_locked_detail">Save a copy without one, then add that.</string>
+    <string name="unfit_unreadable">This file couldn’t be opened</string>
+    <string name="unfit_unreadable_detail">Try adding it again, or save it on this phone first.</string>
     <string name="talk">Talk</string>
     <string name="listening">Listening</string>
     <string name="listening_soon">Getting ready</string>

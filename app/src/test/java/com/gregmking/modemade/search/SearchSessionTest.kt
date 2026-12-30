@@ -28,7 +28,7 @@ class SearchSessionTest {
     }
 
     private fun page(id: Int, name: String) = Page("web:$id", name, "https://$name.example/")
-    private fun ask(question: String = "When?") { session.ask(question) { returned = it; room }; scope.runCurrent() }
+    private fun ask(question: String = "When?") { session.ask(question) { returned = it.question; room }; scope.runCurrent() }
     private fun comes(vararg found: Found) { found.forEach { wire.trySend(it) }; scope.runCurrent() }
     private fun ends(why: IOException? = null) { wire.close(why); scope.runCurrent() }
 
@@ -207,8 +207,8 @@ class SearchSessionTest {
         room = false
         ask()
         ends(IOException())
-        assertEquals("When?", session.waiting)
-        ask(session.waiting!!)
+        assertEquals("When?", session.waiting?.question)
+        ask(session.waiting!!.question)
         assertNull(session.waiting)
         // Stopped by someone who is writing the next one.
         session.stop()

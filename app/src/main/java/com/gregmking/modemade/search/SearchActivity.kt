@@ -2,17 +2,22 @@ package com.gregmking.modemade.search
 
 import android.Manifest
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
 import com.gregmking.modemade.design.api.ModemadeTheme
 
 /** The panel, over whatever app is in use. Until someone has chosen who answers, it starts with the page for that. */
@@ -29,6 +34,8 @@ class SearchActivity : ComponentActivity() {
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { app.listen() }
+    private val photos = registerForActivityResult(PickPhotos) { app.attachments.read(it) }
+    private val files = registerForActivityResult(PickFiles) { app.attachments.read(it) }
     /** The power button opened it, and someone wants to talk then. */
     private var isToListen = false
 
@@ -40,7 +47,7 @@ class SearchActivity : ComponentActivity() {
         if (savedInstanceState == null) opened(intent)
         setContent {
             ModemadeTheme(SelectedSkin) {
-                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, (app.asked ?: it).name, ::talk, ::openSource, ::openSettings, ::leave) } }
+                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -50,12 +57,30 @@ class SearchActivity : ComponentActivity() {
         opened(intent)
     }
 
-    private fun opened(intent: Intent) { isToListen = intent.action == Intent.ACTION_ASSIST && app.settings.listensFirst }
+    private fun opened(intent: Intent) {
+        isToListen = intent.action == Intent.ACTION_ASSIST && app.settings.listensFirst
+        when (intent.action) {
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { app.attachments.read(listOf(it)) }
+                // A link, or a passage from a page.
+                ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.let { app.ask.field.setTextAndPlaceCursorAtEnd(join(app.ask.field.text.trimEnd().toString(), it.take(LONGEST_SHARED))) }
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(app.attachments::read)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
         if (isToListen && provider != null && app.ask.isOpen) app.listen()
         isToListen = false
+    }
+
+    private fun add(kind: Kind) {
+        // Looking for something can take a while.
+        app.leaving.isReading = true
+        try {
+            if (kind == Kind.Photo) photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) else files.launch(arrayOf("application/pdf", "text/*", "application/json"))
+        } catch (_: ActivityNotFoundException) {
+            app.leaving.isReading = false
+        }
     }
 
     private fun talk() = if (hasMicrophone(this)) app.listen() else microphone.launch(Manifest.permission.RECORD_AUDIO)
@@ -92,7 +117,17 @@ class SearchActivity : ComponentActivity() {
         settings.launch(SettingsActivity.intent(this, page).comingBack())
     }
 
+    /** Neither is leaving. */
+    private object PickPhotos : ActivityResultContracts.PickMultipleVisualMedia(Attachments.MOST) {
+        override fun createIntent(context: Context, input: PickVisualMediaRequest) = super.createIntent(context, input).comingBack()
+    }
+    private object PickFiles : ActivityResultContracts.OpenMultipleDocuments() {
+        override fun createIntent(context: Context, input: Array<String>) = super.createIntent(context, input).comingBack()
+    }
+
     internal companion object {
+        private const val LONGEST_SHARED = 4000
+
         /** As from the home screen: it comes back if it is still there. */
         fun intent(context: Context) = Intent(context, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 

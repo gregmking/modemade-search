@@ -61,4 +61,15 @@ class PerplexityTest : ProviderTest() {
         answer(event + event + end)
         assertEquals(listOf("page:1", "page:2"), ask().pages.map { it.id })
     }
+
+    @Test fun whatWasAddedGoesAlongThePerplexityWay() {
+        answer(whole)
+        ask(talk = added)
+        val content = sent().second.getJSONArray("input").objects.single().getJSONArray("content").objects
+        assertEquals("data:image/jpeg;base64,AQI=", content[0].getString("image_url"))
+        assertEquals("a \"b\".pdf" to "AwQ=", content[1].getString("filename") to content[1].getString("file_data"))
+        assertEquals("c.txt:\n\nMilk", content[2].getString("text"))
+        assertEquals(listOf("input_image", "input_file", "input_text", "input_text"), content.map { it.getString("type") })
+        assertEquals("What is this?", content[3].getString("text"))
+    }
 }

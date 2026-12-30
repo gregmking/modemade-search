@@ -1,0 +1,197 @@
+package com.gregmking.modemade.search
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Intent
+import android.database.MatrixCursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ActivityScenario
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileNotFoundException
+import mockwebserver3.MockResponse
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Another app with files in it. */
+internal class OtherApp : ContentProvider() {
+    val files = mutableMapOf<String, Pair<String?, ByteArray>>()
+    fun put(name: String, type: String?, data: ByteArray): Uri = Uri.parse("content://other/${files.size}").also { files[it.path!!] = type to data; names[it.path!!] = name }
+    private val names = mutableMapOf<String, String>()
+    override fun onCreate() = true
+    override fun getType(uri: Uri) = files[uri.path]?.first
+    override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, order: String?) = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { names[uri.path]?.let { addRow(arrayOf(it)) } }
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        val data = files[uri.path]?.second ?: throw FileNotFoundException()
+        val file = File.createTempFile("other", null, context!!.cacheDir).apply { writeBytes(data) }
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+    override fun insert(uri: Uri, values: ContentValues?) = null
+    override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], application = TestApp::class, qualifiers = "w411dp-h914dp-420dpi")
+class AttachmentTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication() as TestApp
+    private val other by lazy { Robolectric.setupContentProvider(OtherApp::class.java, "other") }
+    private var opened: ActivityScenario<out ComponentActivity>? = null
+
+    @Before fun start() = app.server.start()
+    @After fun stop() {
+        opened?.close()
+        app.server.close()
+    }
+
+    private fun text(id: Int, vararg with: Any) = app.getString(id, *with)
+    private fun photo(width: Int = 60, height: Int = 80): ByteArray = ByteArrayOutputStream().also { createBitmap(width, height).apply { eraseColor(Color.rgb(224, 159, 107)) }.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    private fun until(isSo: () -> Boolean) = rule.waitUntil(10_000) {
+        // Without a page there is nothing else that lets the main thread go on.
+        if (opened == null) rule.runOnUiThread { shadowOf(app.mainLooper).idle() }
+        rule.waitForIdle()
+        isSo()
+    }
+    private fun read(vararg from: Uri) {
+        rule.runOnUiThread { app.attachments.read(from.toList()) }
+        until { !app.attachments.isReading }
+    }
+    private fun names() = app.attachments.list.map { it.name }
+
+    @Test fun `a photo is made small enough, and comes without what its file said about it`() {
+        read(other.put("IMG_1.png", "image/png", photo(4000, 1000)))
+        val sent = app.attachments.list.single()
+        assertEquals(Kind.Photo, sent.kind)
+        val picture = BitmapFactory.decodeByteArray(sent.data, 0, sent.data.size)
+        assertEquals(1568 to 392, picture.width to picture.height)
+        assertEquals("image/jpeg", sent.type)
+        assertTrue(sent.preview != null)
+    }
+
+    @Test fun `what can't go along says why`() {
+        fun why(name: String, type: String?, data: ByteArray): Unfit? {
+            read(other.put(name, type, data))
+            return app.attachments.trouble
+        }
+        assertEquals(Unfit.Kind, why("a.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", byteArrayOf(1)))
+        assertEquals(Unfit.Kind, why("a.txt", "text/plain", byteArrayOf(0xC3.toByte(), 0x28)))
+        assertEquals(Unfit.Unreadable, why("a.png", "image/png", byteArrayOf(1, 2, 3)))
+        assertEquals(Unfit.Size, why("a.txt", "text/plain", ByteArray(500_001) { 'a'.code.toByte() }))
+        app.pages = { Pages(51, null) }
+        assertEquals(Unfit.Size, why("a.pdf", "application/pdf", byteArrayOf(1)))
+        app.pages = { throw SecurityException() }
+        assertEquals(Unfit.Locked, why("a.pdf", "application/pdf", byteArrayOf(1)))
+        assertTrue(names().isEmpty())
+        read(Uri.fromFile(File(app.filesDir, "own")))
+        assertEquals(Unfit.Unreadable, app.attachments.trouble)
+        assertNull(why("notes.md", "application/octet-stream", "# Hi".toByteArray()))
+        assertEquals(Kind.Text, app.attachments.list.single().kind)
+    }
+
+    @Test fun `there is room for five, and for so many bytes`() {
+        read(*(1..6).map { other.put("$it.txt", "text/plain", "x".toByteArray()) }.toTypedArray())
+        assertEquals((1..5).map { "$it.txt" }, names())
+        assertEquals(Unfit.Size, app.attachments.trouble)
+        rule.runOnUiThread { app.attachments.clear() }
+        read(other.put("a.pdf", "application/pdf", ByteArray(12_000_000)), other.put("b.pdf", "application/pdf", ByteArray(12_000_000)))
+        assertEquals(listOf("a.pdf"), names())
+        assertEquals(Unfit.Size, app.attachments.trouble)
+    }
+
+    @Test fun `a shared photo goes along with the question and each one after it, and is erased with them`() {
+        app.connect()
+        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, other.put("Bird.png", "image/png", photo())))
+        until { names() == listOf("Bird.png") }
+        rule.onNodeWithText("Bird.png").assertIsDisplayed()
+        rule.waitForIdle()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("photo")
+        fun ask(question: String) {
+            app.server.enqueue(MockResponse.Builder().body(recorded("first")).build())
+            rule.onNode(hasSetTextAction()).performTextInput(question)
+            rule.onNodeWithContentDescription(text(R.string.ask_send)).performClick()
+            until { app.session.turns.last().question == question && !app.session.isWorking }
+        }
+        ask("Which bird is this?")
+        assertTrue(names().isEmpty())
+        ask("What does it eat?")
+        app.server.takeRequest()
+        val input = JSONObject(app.server.takeRequest().body!!.utf8()).getJSONArray("input").objects
+        val first = input[0].getJSONArray("content").objects
+        assertEquals(listOf("input_image", "input_text"), first.map { it.getString("type") })
+        assertTrue(first[0].getString("image_url").startsWith("data:image/jpeg;base64,/9j/"))
+        assertEquals("What does it eat?", input.last().getString("content"))
+        rule.runOnUiThread { app.forget() }
+        assertTrue(app.isEmpty)
+    }
+
+    @Test fun `a question that comes back brings what was added along`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        read(other.put("Notes.txt", "text/plain", "Milk".toByteArray()))
+        app.server.enqueue(MockResponse.Builder().code(500).build())
+        rule.onNode(hasSetTextAction()).performTextInput("What's missing?")
+        rule.onNodeWithContentDescription(text(R.string.ask_send)).performClick()
+        until { app.session.trouble != null }
+        assertEquals(listOf("Notes.txt"), names())
+        assertEquals("What's missing?", app.ask.field.text.toString())
+        rule.onNodeWithContentDescription(text(R.string.remove, "Notes.txt"), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        assertTrue(names().isEmpty())
+    }
+
+    @Test fun `looking for a photo isn't leaving`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.files)).performClick()
+        rule.waitForIdle()
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, started.action)
+        assertTrue(started.flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0)
+        assertTrue(app.leaving.isReading)
+    }
+
+    @Test fun `a shared link is where a question can be typed`() {
+        app.connect()
+        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://example.com/a"))
+        rule.waitForIdle()
+        assertEquals("https://example.com/a", app.ask.field.text.toString())
+        assertFalse(app.session.isWorking)
+        assertEquals(0, rule.onAllNodesWithText(text(R.string.unfit_kind)).fetchSemanticsNodes().size)
+    }
+}

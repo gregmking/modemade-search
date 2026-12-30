@@ -28,7 +28,7 @@ internal class Perplexity(base: String = "https://api.perplexity.ai", client: Ok
         val body = JSONObject()
             .put("effort", effort)
             .put("instructions", instructions)
-            .put("input", JSONArray(talk.map { JSONObject().put("type", "message").put("role", if (it.byPerson) "user" else "assistant").put("content", it.text) }))
+            .put("input", JSONArray(talk.map { JSONObject().put("type", "message").put("role", if (it.byPerson) "user" else "assistant").put("content", if (it.attachments.isEmpty()) it.text else content(it)) }))
             .put("stream", true)
             // Only keeps it from being fetched again: Perplexity may still hold on to it.
             .put("store", false)
@@ -50,6 +50,15 @@ internal class Perplexity(base: String = "https://api.perplexity.ai", client: Ok
             false
         }
     }
+
+    private fun content(said: Said) = JSONArray(said.attachments.map {
+        when (it.kind) {
+            Kind.Photo -> JSONObject().put("type", "input_image").put("image_url", "data:${it.type};base64,${it.base64()}")
+            // Its name has to end the way its kind does.
+            Kind.Pdf -> JSONObject().put("type", "input_file").put("filename", it.name.removeSuffix(".pdf").take(60) + ".pdf").put("file_data", it.base64())
+            Kind.Text -> JSONObject().put("type", "input_text").put("text", "${it.name}:\n\n${it.text}")
+        }
+    }).put(JSONObject().put("type", "input_text").put("text", said.text))
 
     private fun JSONObject.toPage(id: String) = Page.of(id, text("title"), text("url"))
 
