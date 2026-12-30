@@ -461,4 +461,44 @@ class AskPageTest {
         node(R.string.not_deeper_busy).assertExists()
         assertTrue(turn.closer!!.blocks.isNotEmpty())
     }
+
+    @Test fun `going elsewhere puts the page away, and coming back finds the same place`() {
+        answered()
+        rule.onAllNodesWithText(sites(10))[0].performScrollTo().performClick()
+        waitFor(text(R.string.in_answer))
+        opened!!.onActivity { app.reading.list.dispatchRawDelta(200f) }
+        rule.waitForIdle()
+        val place = app.reading.list.value
+        assertTrue(place > 0)
+        opened!!.onActivity { (it as SearchActivity).onUserLeaveHint() }
+        opened!!.close()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        waitFor(text(R.string.in_answer))
+        assertEquals(place, app.reading.list.value)
+    }
+
+    @Test fun `a page left by choice goes, and one under a source or a dark screen stays`() {
+        answered()
+        away(5)
+        opened!!.onActivity { assertFalse(it.isFinishing) }
+        opened!!.onActivity { (it as SearchActivity).onUserLeaveHint() }
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertEquals(1, app.session.turns.size)
+        opened!!.onActivity { assertTrue(it.isFinishing) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h480dp-420dpi") fun `a follow-up that is stopped leaves what was being read in place`() {
+        answered()
+        opened!!.onActivity { app.reading.scroll.dispatchRawDelta(40f) }
+        rule.waitForIdle()
+        val place = app.reading.scroll.value
+        assertTrue(place in 1..<app.reading.scroll.maxValue)
+        answers { headersDelay(20, TimeUnit.SECONDS) }
+        ask("And from the city?")
+        waitFor(text(R.string.searching))
+        button(R.string.ask_stop).performClick()
+        rule.waitForIdle()
+        assertEquals(1, app.session.turns.size)
+        assertEquals(place, app.reading.scroll.value)
+    }
 }

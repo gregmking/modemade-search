@@ -18,6 +18,8 @@ import com.gregmking.modemade.design.api.ModemadeTheme
 class SearchActivity : ComponentActivity() {
     private val app get() = application as SearchApp
     private var ready by mutableStateOf(false)
+    /** Someone went elsewhere, rather than the phone or the panel itself. */
+    private var isLeft = false
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         ready = app.settings.hasKey
         if (it.resultCode == RESULT_OK) app.session.keyChanged()
@@ -32,15 +34,27 @@ class SearchActivity : ComponentActivity() {
         if (!ready && savedInstanceState == null) openSettings(atKey = true)
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (ready) key(app.ask) { AskPage(app.ask, app.session, ::openSource, ::openSettings, ::leave) }
+                if (ready) key(app.ask) { AskPage(app.ask, app.reading, app.session, ::openSource, ::openSettings, ::leave) }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isLeft = false
+    }
+
+    public override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        isLeft = true
     }
 
     override fun onStop() {
         // It was on its way out, and nobody will see the rest of that. Then there is nothing to keep either.
         if (!app.ask.isOpen && !isFinishing) leave()
         super.onStop()
+        // The app keeps everything. A page that stays behind would come back under a plain sheet, which Android shows in place of a picture of it.
+        if (isLeft && !isFinishing) finishAndRemoveTask()
     }
 
     private fun openSource(address: String) { app.leaving.isReading = openWeb(address) }
@@ -51,7 +65,7 @@ class SearchActivity : ComponentActivity() {
     }
 
     internal fun openSettings(atKey: Boolean) {
-        settings.launch(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, atKey))
+        settings.launch(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, atKey).comingBack())
     }
 
     internal companion object {

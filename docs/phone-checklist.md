@@ -4,7 +4,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 ## First start
 
-- [ ] Launch: the mark draws itself, and Connect Perplexity follows without a jump, in light and dark
+- [ ] Launch: Connect Perplexity comes up without a jump, in light and dark
 - [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
 - [ ] A wrong key is refused, and the right one opens the panel
 - [ ] After a restart of the phone the key still works
@@ -24,6 +24,8 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 - [ ] Swipe down, tap outside, Back and Close each close it, and the next time it is empty
 - [ ] Press Back twice quickly: the next time it is empty and opens as usual
+- [ ] Scroll down in an answer, go Home, open another app and return: the same place, and no plain sheet before the panel
+- [ ] Stop a follow-up: what you were reading is where it was
 - [ ] Go Home in the middle of a search and return after a minute: the answer is complete, and nothing buzzed
 - [ ] Turn the screen off during Look deeper and return after a minute: it is complete
 - [ ] Return after 3 minutes: empty, without a glimpse of the old answer

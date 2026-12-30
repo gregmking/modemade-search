@@ -4,7 +4,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -47,17 +46,38 @@ import com.gregmking.modemade.design.api.rememberUiHaptics
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
+/** Where someone is in what was found. Like that, it stays in memory, because Android may take the page away while they are gone. */
+internal class Reading {
+    val scroll = ScrollState(0)
+    /** Whose sources are being looked at. */
+    var listed by mutableStateOf<Turn?>(null)
+        private set
+    /** Each time from its top. */
+    var list = ScrollState(0)
+        private set
+    /** The answer that was last before a follow-up, and how far it had been read. */
+    var before: Pair<Turn, Int>? = null
+
+    fun open(turn: Turn) {
+        list = ScrollState(0)
+        listed = turn
+    }
+    fun back() { listed = null }
+
+    /** Nothing of a search that is gone may stay behind here. */
+    fun forget() {
+        listed = null
+        before = null
+    }
+}
+
 /** Asking, and what came of it. */
 @Composable
-internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (String) -> Unit, onSettings: (atKey: Boolean) -> Unit, onClosed: () -> Unit) {
-    // Whose sources are being looked at.
-    var listed by remember { mutableStateOf<Turn?>(null) }
-    val read = rememberScrollState()
-    // Each time from its top.
-    val list = remember(listed) { ScrollState(0) }
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, onSource: (String) -> Unit, onSettings: (atKey: Boolean) -> Unit, onClosed: () -> Unit) {
+    val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
-    val shown = listed?.takeIf { it in turns }
+    val shown = reading.listed?.takeIf { it in turns }
 
     val focus = LocalFocusManager.current
     // A question that got no answer goes back to where it was typed, unless there is another by now.
@@ -95,7 +115,15 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
     // A follow-up comes to the top, with its answer below it.
     var top by remember { mutableStateOf<Pair<Turn, Int>?>(null) }
     LaunchedEffect(last) {
-        if (turns.size > 1 && last?.first?.isWorking == true) read.animateScrollTo(snapshotFlow { top }.filterNotNull().first { it.first == last }.second)
+        val before = reading.before
+        if (turns.size > 1 && last?.first?.isWorking == true) {
+            if (before?.first != turns[turns.size - 2]) reading.before = turns[turns.size - 2] to read.value
+            read.animateScrollTo(snapshotFlow { top }.filterNotNull().first { it.first == last }.second)
+        } else if (before != null && before.first == last) {
+            // It came to nothing, and the answer before it is the last again.
+            reading.before = null
+            read.scrollTo(before.second)
+        }
     }
 
     AppAskOverlay(
@@ -105,19 +133,19 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(false) }, onNew = { session.clear(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(false) }, onNew = { session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
-        onBack = if (shown != null) ({ listed = null }) else null,
+        onBack = if (shown != null) reading::back else null,
         alert = alert(session, ::again) { onSettings(true) }.takeIf { shown == null },
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
-        scroll = if (shown != null) list else read,
+        scroll = if (shown != null) reading.list else read,
         sheet = if (last == null) null else ({
             if (shown != null) Sources(shown, onSource)
             else turns.forEachIndexed { i, turn ->
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, ::deeper.takeIf { turn == last && !session.isWorking }) { listed = turn }
+                        Found(turn, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
                     }
                 }
             }

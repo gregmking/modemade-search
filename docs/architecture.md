@@ -38,7 +38,7 @@ The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured
 | Turning the phone, or a change of theme | Stays |
 | Android ends the app | Gone |
 
-`Leaving` counts the app's visible pages. When the last one goes it notes the time by a clock that runs while the phone sleeps, sets a timer, and sets an alarm for the case that Android has paused the app. Coming back checks the time before anything is drawn. Android is told not to keep a picture of the panel.
+`Leaving` counts the app's visible pages. When the last one goes it notes the time by a clock that runs while the phone sleeps, sets a timer, and sets an alarm for the case that Android has paused the app. Coming back checks the time before anything is drawn. Android is told not to keep a picture of the panel. For a panel like that it would show a plain sheet on the way back, so one that is left for another app is put away. `SearchApp` holds what a new one needs to look the same, with the place in the answer.
 
 Android can pause an app that is out of sight, which would cut a search short. `FinishService` prevents that. It is a [short service](https://developer.android.com/develop/background-work/services/fgs/service-types#short-service), which Android ends after about three minutes, and it runs only while a search is unfinished. Its notification never names the question.
 
@@ -48,7 +48,7 @@ All of them open `SearchActivity`, which is `singleTask`, so an answer that is s
 
 ## Skins
 
-The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `KeyPicture`, the icon and launch mark, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
+The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `KeyPicture`, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
 
 ## Startup profiles
 
