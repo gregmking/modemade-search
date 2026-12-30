@@ -48,7 +48,7 @@ All of them open `SearchActivity`, which is `singleTask`, so an answer that is s
 
 ## Skins
 
-The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `KeyPicture`, the icon and launch mark, the widget's sizes, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its colors from modemade-ui's `modemade_widget_` colors.
+The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `KeyPicture`, the icon, the widget's sizes, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its colors from modemade-ui's `modemade_widget_` colors.
 
 ## Startup profiles
 

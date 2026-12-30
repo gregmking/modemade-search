@@ -17,6 +17,6 @@ Modemade Search replaces the prototype Mayfly. It was written from scratch and s
 
 | Added | Where |
 | --- | --- |
-| Pixel and Nothing designs | Every page, the widget, the icon and the launch screen |
+| Pixel and Nothing designs | Every page, the widget and the icon |
 | A search that finishes after you leave | The panel |
 | What went wrong, and a way to try again | The panel |

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +47,7 @@ private const val KEYS = "https://console.perplexity.ai"
 internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> Boolean, onSaved: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val autofill = LocalAutofillManager.current
     val field = remember { TextFieldState() }
     var stored by remember { mutableStateOf(settings.hasKey) }
     var busy by remember { mutableStateOf(false) }
@@ -74,7 +76,7 @@ internal fun ConnectPerplexity(settings: Settings, accepts: suspend (String) -> 
             if (problem == null) {
                 onSaved()
                 onDone()
-            }
+            } else autofill?.cancel() // Or a password manager offers to keep a key that doesn't work.
         }
     }
 

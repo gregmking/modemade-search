@@ -4,7 +4,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 ## First start
 
-- [ ] Launch: the mark draws itself, and Connect Perplexity follows without a jump, in light and dark
+- [ ] Launch: Connect Perplexity comes up without a jump, in light and dark
 - [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
 - [ ] A wrong key is refused, and the right one opens the panel
 - [ ] After a restart of the phone the key still works
