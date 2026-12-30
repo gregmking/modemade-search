@@ -2,7 +2,9 @@
 
 **Ask anything, get an answer, and leave nothing behind.**
 
-A small search panel for Android that opens over the app you are in and answers with sources from the web. It is being built: this build only opens, and there is no release yet.
+A small search panel for Android that opens over the app you are in and answers with sources from the web. It is being built: you can ask, read the answer and its sources, and ask a follow-up. There is no release yet.
+
+It needs a Perplexity API key of your own, and Perplexity charges your account for each question.
 
 Like the other Modemade apps, it comes in two looks with the same features. One follows Google's Material 3 Expressive design for Pixel phones. The other is made for Nothing phones.
 

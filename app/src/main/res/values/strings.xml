@@ -5,6 +5,63 @@
     <!-- Under the icon, where the full name would be cut off. -->
     <string name="launcher_name">Search</string>
     <string name="back">Back</string>
-    <string name="early_title">Not ready yet</string>
-    <string name="early_text">This is an early build of Modemade Search. You can’t ask it anything yet.</string>
+    <string name="try_again">Try again</string>
+
+    <!-- The panel -->
+    <string name="ask_title">What’s the question?</string>
+    <string name="ask_note">Gone when you close it</string>
+    <string name="ask_hint">Ask anything</string>
+    <string name="ask_follow_up">Ask a follow-up</string>
+    <string name="ask_send">Search</string>
+    <string name="ask_stop">Stop</string>
+    <string name="ask_settings">Settings</string>
+    <string name="ask_close">Close</string>
+    <string name="ask_new">New question</string>
+    <string name="ask_back">Back to the answer</string>
+    <string name="searching">Searching the web</string>
+    <string name="reading">Reading %1$s</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="share">Share</string>
+    <string name="open">Open</string>
+    <string name="in_answer">In the answer</string>
+    <string name="also_read">Also read</string>
+    <string name="no_sources">This answer has no sources.</string>
+    <plurals name="sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+
+    <!-- Why there is no answer -->
+    <string name="offline">You’re offline</string>
+    <string name="offline_detail">Your question is still here. Connect to the internet, then try again.</string>
+    <string name="refused">Perplexity didn’t accept your key</string>
+    <string name="refused_detail">Your question is still here. Check your key, then try again.</string>
+    <string name="no_credit">No Perplexity credit left</string>
+    <string name="no_credit_detail">Your question is still here. Add credit to your Perplexity account or use another key, then try again.</string>
+    <string name="check_key">Check your key</string>
+    <string name="busy">Too many questions at once</string>
+    <string name="busy_detail">Your question is still here. Wait a moment, then try again.</string>
+    <string name="service">Perplexity isn’t answering</string>
+    <string name="service_detail">Your question is still here. Try again in a moment.</string>
+    <string name="unfinished">This answer is unfinished</string>
+    <string name="unfinished_offline">The connection was lost. Connect to the internet, then try again.</string>
+    <string name="unfinished_service">Perplexity stopped partway. Try again for the whole answer.</string>
+
+    <!-- The key -->
+    <string name="connect_title">Connect Perplexity</string>
+    <string name="connect_detail">Use your own key. Your questions go straight to Perplexity, and it charges your account for each one. Perplexity may keep your questions, even after they’re gone from this phone.</string>
+    <string name="key_label">Perplexity API key</string>
+    <string name="key_paste">Paste your key</string>
+    <string name="key_kept">Saved. Paste another to replace it</string>
+    <string name="key_note">Checked with Perplexity, then stored encrypted on this phone.</string>
+    <string name="key_checking">Checking with Perplexity</string>
+    <string name="get_key">Get a key</string>
+    <string name="key_remove">Remove key</string>
+    <string name="go_on">Continue</string>
+    <string name="key_refused">Perplexity didn’t accept this key. Copy it again.</string>
+    <string name="key_no_credit">This key’s account has no credit. Add some at Perplexity, then try again.</string>
+    <string name="key_offline">You’re offline, so the key couldn’t be checked.</string>
+    <string name="key_unknown">Perplexity couldn’t check the key. Try again in a moment.</string>
+    <string name="key_not_kept">This phone couldn’t store the key. Try again.</string>
 </resources>

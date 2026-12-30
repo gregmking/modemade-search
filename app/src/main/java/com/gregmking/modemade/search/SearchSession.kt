@@ -91,6 +91,17 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         })
     }
 
+    /** Asks the last question once more, after an answer that broke off. That one comes back if there is nothing better. */
+    fun again() {
+        val turn = all.lastOrNull() ?: return
+        if (isWorking || turn.first.trouble == null) return
+        all -= turn
+        ask(turn.question) {
+            all += turn
+            trouble = null
+        }
+    }
+
     /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
         val turn = all.lastOrNull() ?: return

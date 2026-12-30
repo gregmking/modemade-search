@@ -1,0 +1,25 @@
+package com.gregmking.modemade.search
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.PersistableBundle
+import androidx.core.net.toUri
+
+/** Opens a page in a browser tab over the panel, so that Back leads to the answer again. Without a browser, nothing happens. */
+internal fun Context.openWeb(address: String) = try {
+    // What makes it a tab, for browsers that know how. Others open as they always do.
+    startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }))
+} catch (_: ActivityNotFoundException) {
+}
+
+/** Marked as private, so the phone doesn't show it as it is copied. */
+internal fun Context.copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(getString(R.string.product_name), text).apply {
+    description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+})
+
+internal fun Context.share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

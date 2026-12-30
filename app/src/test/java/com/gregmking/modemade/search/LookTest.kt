@@ -39,7 +39,7 @@ internal fun Bitmap.keep(name: String) = File(checkNotNull(System.getProperty("s
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h914dp-420dpi")
 class LookTest {
-    @get:Rule val rule = createAndroidComposeRule<SearchActivity>()
+    @get:Rule val rule = createAndroidComposeRule<SettingsActivity>()
     private val context: Context = RuntimeEnvironment.getApplication()
 
     @Test fun `the build has the skin it says it has`() =
@@ -50,13 +50,6 @@ class LookTest {
         for ((name, read) in skinLicenses) assertTrue(name, read(context).length > 500)
     }
 
-    @Test fun `opens in light`() = opens("early-light")
-    @Test @Config(qualifiers = "+night") fun `opens in the dark`() = opens("early-dark")
-
-    private fun opens(name: String) {
-        rule.onNodeWithText(context.getString(R.string.early_title)).assertExists()
-        rule.onRoot().captureToImage().asAndroidBitmap().keep(name)
-    }
 
     @Test fun `the icon stays inside what every launcher shows`() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable

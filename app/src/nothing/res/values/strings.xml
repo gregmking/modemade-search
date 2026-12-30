@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_note">Gone when you close it.</string>
+    <!-- This look has the count beside the word. -->
+    <plurals name="sites">
+        <item quantity="one">Source</item>
+        <item quantity="other">Sources</item>
+    </plurals>
+</resources>
