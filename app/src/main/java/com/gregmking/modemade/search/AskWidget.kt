@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.util.SizeF
 import android.widget.RemoteViews
 
 /** Opens the panel from the home screen. It looks like the field, and never shows a question. */
@@ -12,7 +13,14 @@ class AskWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = manager.updateAppWidget(ids, views(context))
 
     internal companion object {
-        fun views(context: Context) = RemoteViews(context.packageName, R.layout.widget).apply { setOnClickPendingIntent(R.id.ask, SearchActivity.pending(context)) }
+        fun views(context: Context) = RemoteViews(mapOf(
+            SizeF(40f, 40f) to view(context, R.layout.widget_small),
+            SizeF(130f, 40f) to view(context, R.layout.widget_half),
+            SizeF(220f, 40f) to view(context, R.layout.widget),
+        ))
+
+        internal fun view(context: Context, layout: Int) =
+            RemoteViews(context.packageName, layout).apply { setOnClickPendingIntent(R.id.ask, SearchActivity.pending(context)) }
 
         private fun of(context: Context) = ComponentName(context, AskWidget::class.java)
 
