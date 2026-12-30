@@ -1,0 +1,38 @@
+# Modemade Search agent guide
+
+Android search panel for the Modemade family. It opens over the app in use, sends a question to Perplexity with the owner's own key, and shows the answer with its sources. There is no backend, no account and no history.
+
+## Ownership
+
+- `app/src/main`: all behavior, shared by both skins. `app/src/material` and `app/src/nothing`: only what a skin supplies. Never fork behavior per skin.
+- `modemade-ui/` is a submodule pinned to a reviewed commit. Don't edit it here or follow a branch. Shared components are changed in their own repository.
+- The Nothing build stays free of Material 3 (`checkSkinIsolation` checks it).
+- Never copy OEM assets, fonts or artwork.
+
+Read [PRIVACY.md](PRIVACY.md) before changing data handling.
+
+## Build and verify
+
+JDK 21 and the Android SDK from `modemade-ui/build-logic`; `gradlew.bat` on Windows.
+
+```sh
+./gradlew :app:lintMaterialDebug :app:lintNothingDebug
+./gradlew :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest
+./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
+./gradlew :app:checkSkinIsolation --no-configuration-cache
+```
+
+Release builds are made only for a release, by the Release check workflow: start it from the Actions tab on `main`, or push a version tag. It also runs `tools/check-apk-identities.py` and `tools/check-permissions.py`, and signs and publishes nothing.
+
+A new checkout needs `git submodule update --init` and an SDK path in `ANDROID_HOME`, since `local.properties` doesn't reach the included build. For visual changes, look at the renders in `app/build/screens/`. Say which checks were not run, above all those that need a phone.
+
+## Preserve these invariants
+
+- A question and its answer live only in memory. Never write them to disk, saved state, logs or a notification.
+- Closing the panel erases them at once.
+- Nothing is backed up or moved to another phone.
+- Keep user-visible strings in resources.
+
+## Changes
+
+No signing, tags, releases or publishing without the owner's direction. Keep `local.properties`, keys and builds out of commits.
