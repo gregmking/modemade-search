@@ -1,0 +1,510 @@
+event: response.created
+data: {"response": {"status": "in_progress", "error": null, "incomplete_details": null}, "sequence_number": 0, "type": "response.created"}
+
+event: response.in_progress
+data: {"response": {"status": "in_progress", "error": null, "incomplete_details": null}, "sequence_number": 1, "type": "response.in_progress"}
+
+event: response.output_item.added
+data: {"item": {"queries": null, "results": null, "type": "search_results"}, "output_index": 0, "sequence_number": 5, "type": "response.output_item.added"}
+
+event: response.reasoning.search_queries
+data: {"call_id": "call_d6d09c7e3cfd42b1b01774292621ff15", "queries": ["Quadrantids 2027 peak January 2027 time UTC", "2027 Quadrantid meteor shower peak North America January 3", "Quadrantids observing moon phase January 2027"], "sequence_number": 6, "thought": "Searching the web...", "type": "response.reasoning.search_queries"}
+
+event: response.reasoning.search_results
+data: {"call_id": "call_d6d09c7e3cfd42b1b01774292621ff15", "results": [{"date": "2026-12-29", "id": 1, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "2027 Quadrantid meteor shower: Watch January 4 before dawn", "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower/"}, {"date": "2017-11-21", "id": 2, "last_updated": "2026-12-15", "snippet": "…", "source": "web", "title": "Quadrantids Meteor Shower", "url": "https://science.nasa.gov/solar-system/meteors-meteorites/quadrantids/"}, {"id": 3, "last_updated": "2026-12-10", "snippet": "…", "source": "web", "title": "Quadrantids 2027: how good is it going to be? | MeteorShowerCal", "url": "https://meteorshowercal.com/showers/quadrantids/2027/"}, {"date": "2026-12-29", "id": 4, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantids 2027: Start the Year with Shooting Stars", "url": "https://www.timeanddate.com/news/astronomy/quadrantid-meteor-shower-2027"}, {"date": "2026-12-07", "id": 5, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Meteor shower guide 2027: Up next … the Quadrantids", "url": "https://earthsky.org/astronomy-essentials/earthskys-meteor-shower-guide/"}, {"id": 6, "last_updated": "2026-12-24", "snippet": "…", "source": "web", "title": "Quadrantids 2027: Peak Time, Moon & Best Hours | CycleCalcs", "url": "https://www.cyclecalcs.com/meteor-showers/quadrantids.html"}, {"date": "2026-12-28", "id": 7, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Skywatching in January 2027", "url": "https://www.timeanddate.com/news/astronomy/night-sky-january-2027"}, {"date": "2026-12-19", "id": 8, "last_updated": "2026-12-20", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: peak time, who it favours and when to watch", "url": "https://snapcosmos.com/articles/quadrantid-meteor-shower-2027"}, {"id": 9, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantids Meteor Shower 2027", "url": "https://www.timeanddate.com/astronomy/meteor-shower/quadrantids.htmlFor"}, {"date": "2026-12-29", "id": 10, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower peaks Jan. 3. How to see it from Asheville", "url": "https://www.newsobserver.com/news/state/north-carolina/article318780191.html"}, {"date": "2026-12-21", "id": 11, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: when and how to watch January 3–4", "url": "https://goodseeing.com/guides/quadrantid-meteor-shower-2027"}, {"id": 12, "last_updated": "2026-12-25", "snippet": "…", "source": "web", "title": "Quadrantids 2027: peak on the night of 3-4 January", "url": "https://isit.fyi/meteor-shower/quadrantids-2027/"}, {"date": "2026-12-10", "id": 13, "last_updated": "2026-12-28", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: Peak Time, Moon and Where to Look", "url": "https://lookupnights.com/guides/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-30", "id": 14, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027 Peaks Jan 34: Here's When, Where, & How to Watch First Fireball Meteor Showers of New Year", "url": "https://www.jagranjosh.com/general-knowledge/quadrantid-meteor-shower-2027-peak-date-time-location-viewing-guide-1820015394-1"}, {"date": "2026-12-22", "id": 15, "last_updated": "2026-12-28", "snippet": "…", "source": "web", "title": "January Meteor Showers 2027: When and Where to Watch Shooting Stars", "url": "https://starwalk.space/en/news/january-meteor-showers"}], "sequence_number": 7, "thought": "Found 15 results", "type": "response.reasoning.search_results"}
+
+event: response.output_item.done
+data: {"item": {"queries": ["Quadrantids 2027 peak January 2027 time UTC", "2027 Quadrantid meteor shower peak North America January 3", "Quadrantids observing moon phase January 2027"], "results": [{"date": "2026-12-29", "id": 1, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "2027 Quadrantid meteor shower: Watch January 4 before dawn", "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower/"}, {"date": "2017-11-21", "id": 2, "last_updated": "2026-12-15", "snippet": "…", "source": "web", "title": "Quadrantids Meteor Shower", "url": "https://science.nasa.gov/solar-system/meteors-meteorites/quadrantids/"}, {"id": 3, "last_updated": "2026-12-10", "snippet": "…", "source": "web", "title": "Quadrantids 2027: how good is it going to be? | MeteorShowerCal", "url": "https://meteorshowercal.com/showers/quadrantids/2027/"}, {"date": "2026-12-29", "id": 4, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantids 2027: Start the Year with Shooting Stars", "url": "https://www.timeanddate.com/news/astronomy/quadrantid-meteor-shower-2027"}, {"date": "2026-12-07", "id": 5, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Meteor shower guide 2027: Up next … the Quadrantids", "url": "https://earthsky.org/astronomy-essentials/earthskys-meteor-shower-guide/"}, {"id": 6, "last_updated": "2026-12-24", "snippet": "…", "source": "web", "title": "Quadrantids 2027: Peak Time, Moon & Best Hours | CycleCalcs", "url": "https://www.cyclecalcs.com/meteor-showers/quadrantids.html"}, {"date": "2026-12-28", "id": 7, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Skywatching in January 2027", "url": "https://www.timeanddate.com/news/astronomy/night-sky-january-2027"}, {"date": "2026-12-19", "id": 8, "last_updated": "2026-12-20", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: peak time, who it favours and when to watch", "url": "https://snapcosmos.com/articles/quadrantid-meteor-shower-2027"}, {"id": 9, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantids Meteor Shower 2027", "url": "https://www.timeanddate.com/astronomy/meteor-shower/quadrantids.htmlFor"}, {"date": "2026-12-29", "id": 10, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower peaks Jan. 3. How to see it from Asheville", "url": "https://www.newsobserver.com/news/state/north-carolina/article318780191.html"}, {"date": "2026-12-21", "id": 11, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: when and how to watch January 3–4", "url": "https://goodseeing.com/guides/quadrantid-meteor-shower-2027"}, {"id": 12, "last_updated": "2026-12-25", "snippet": "…", "source": "web", "title": "Quadrantids 2027: peak on the night of 3-4 January", "url": "https://isit.fyi/meteor-shower/quadrantids-2027/"}, {"date": "2026-12-10", "id": 13, "last_updated": "2026-12-28", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: Peak Time, Moon and Where to Look", "url": "https://lookupnights.com/guides/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-30", "id": 14, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027 Peaks Jan 34: Here's When, Where, & How to Watch First Fireball Meteor Showers of New Year", "url": "https://www.jagranjosh.com/general-knowledge/quadrantid-meteor-shower-2027-peak-date-time-location-viewing-guide-1820015394-1"}, {"date": "2026-12-22", "id": 15, "last_updated": "2026-12-28", "snippet": "…", "source": "web", "title": "January Meteor Showers 2027: When and Where to Watch Shooting Stars", "url": "https://starwalk.space/en/news/january-meteor-showers"}], "type": "search_results"}, "output_index": 0, "sequence_number": 8, "type": "response.output_item.done"}
+
+event: response.output_item.added
+data: {"item": {"queries": null, "results": null, "type": "search_results"}, "output_index": 1, "sequence_number": 9, "type": "response.output_item.added"}
+
+event: response.reasoning.search_queries
+data: {"call_id": "call_2a3e83a1667c4ef998d3d91daf3a3b84", "queries": ["International Meteor Organization 2027 Quadrantids 03:25 UTC peak", "American Meteor Society Quadrantids 2027 peak 03:30 UTC", "New York Quadrantids 2027 radiant peak 10:25 pm January 3"], "sequence_number": 10, "thought": "Searching the web...", "type": "response.reasoning.search_queries"}
+
+event: response.reasoning.search_results
+data: {"call_id": "call_2a3e83a1667c4ef998d3d91daf3a3b84", "results": [{"id": 16, "last_updated": "2026-12-09", "snippet": "…", "source": "web", "title": "Quadrantids 2027 over New York City, NY", "url": "https://novalith.app/sky/quadrantids/new-york-city-ny/"}, {"id": 17, "last_updated": "2026-11-23", "snippet": "…", "source": "web", "title": "2027 Meteor Shower Calendar", "url": "https://www.imo.net/files/data/calendar/cal2027.pdf"}, {"date": "2026-11-20", "id": 18, "last_updated": "2026-11-20", "snippet": "…", "source": "web", "title": "Quadrantids 2027: When to go out on January 3–4 | Spacian", "url": "https://spacian.app/guides/quadrantids"}, {"date": "2026-11-18", "id": 19, "last_updated": "2026-12-19", "snippet": "…", "source": "web", "title": "Quadrantids 2027: when to see them and how to photograph them", "url": "https://duskbox.app/quadrantids-2027/"}, {"id": 20, "last_updated": "2026-12-09", "snippet": "…", "source": "web", "title": "Quadrantids 2027 over West Seneca, NY", "url": "https://novalith.app/sky/quadrantids/west-seneca-ny/"}, {"date": "2026-11-28", "id": 21, "last_updated": "2026-12-27", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: When and How to Watch", "url": "https://sideracosmos.com/en/quadrantid-meteor-shower/"}, {"date": "2026-11-29", "id": 22, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantids 2027 Peak Time: When to Look in Your Time Zone", "url": "https://transitofvenus.info/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-13", "id": 23, "last_updated": "2026-12-24", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: peak time, where to look, and a moonless sky", "url": "https://everdust.ai/blog/quadrantid-meteor-shower-2027"}, {"date": "2026-11-27", "id": 24, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: The Peak Hits at 10:25 p.m. ET Jan. 3, When the Radiant Is Barely Up. Here's the Better Bet", "url": "https://llamawhimsical.com/quadrantid-meteor-shower-2027-peak-time/"}, {"date": "2026-11-27", "id": 25, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: Peak Time by Location", "url": "https://earthshinejournal.com/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-29", "id": 26, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "2027 Quadrantid meteor shower: Watch January 4 before dawn", "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower/"}, {"date": "2026-12-26", "id": 27, "last_updated": "2026-12-26", "snippet": "…", "source": "web", "title": "The Coming Week at a Glance: Dec 28, 2026 – Jan 3, 2027", "url": "https://www.newyorkalmanack.com/2026/12/coming-week-dec-28-2026-jan-3-2027/"}, {"date": "2026-12-29", "id": 28, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "2027 Quadrantid Meteor Shower Could Bring Over 100 Shooting Stars an Hour but Many Americans May Miss Its Peak", "url": "https://www.ibtimes.co.uk/2027-quadrantid-meteor-shower-us-peak-1841753"}, {"date": "2026-12-28", "id": 29, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "When is the Quadrantid meteor shower 2027 peak? The night of January 3-4, best before dawn", "url": "https://www.nacionale.com/en/articles/when-is-quadrantid-meteor-shower-2027-peak-best-time-to-watch-moon"}, {"date": "2026-12-07", "id": 30, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Meteor shower guide 2027: Up next … the Quadrantids", "url": "https://earthsky.org/astronomy-essentials/earthskys-meteor-shower-guide/"}], "sequence_number": 11, "thought": "Found 15 results", "type": "response.reasoning.search_results"}
+
+event: response.output_item.done
+data: {"item": {"queries": ["International Meteor Organization 2027 Quadrantids 03:25 UTC peak", "American Meteor Society Quadrantids 2027 peak 03:30 UTC", "New York Quadrantids 2027 radiant peak 10:25 pm January 3"], "results": [{"id": 16, "last_updated": "2026-12-09", "snippet": "…", "source": "web", "title": "Quadrantids 2027 over New York City, NY", "url": "https://novalith.app/sky/quadrantids/new-york-city-ny/"}, {"id": 17, "last_updated": "2026-11-23", "snippet": "…", "source": "web", "title": "2027 Meteor Shower Calendar", "url": "https://www.imo.net/files/data/calendar/cal2027.pdf"}, {"date": "2026-11-20", "id": 18, "last_updated": "2026-11-20", "snippet": "…", "source": "web", "title": "Quadrantids 2027: When to go out on January 3–4 | Spacian", "url": "https://spacian.app/guides/quadrantids"}, {"date": "2026-11-18", "id": 19, "last_updated": "2026-12-19", "snippet": "…", "source": "web", "title": "Quadrantids 2027: when to see them and how to photograph them", "url": "https://duskbox.app/quadrantids-2027/"}, {"id": 20, "last_updated": "2026-12-09", "snippet": "…", "source": "web", "title": "Quadrantids 2027 over West Seneca, NY", "url": "https://novalith.app/sky/quadrantids/west-seneca-ny/"}, {"date": "2026-11-28", "id": 21, "last_updated": "2026-12-27", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: When and How to Watch", "url": "https://sideracosmos.com/en/quadrantid-meteor-shower/"}, {"date": "2026-11-29", "id": 22, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantids 2027 Peak Time: When to Look in Your Time Zone", "url": "https://transitofvenus.info/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-13", "id": 23, "last_updated": "2026-12-24", "snippet": "…", "source": "web", "title": "Quadrantid meteor shower 2027: peak time, where to look, and a moonless sky", "url": "https://everdust.ai/blog/quadrantid-meteor-shower-2027"}, {"date": "2026-11-27", "id": 24, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: The Peak Hits at 10:25 p.m. ET Jan. 3, When the Radiant Is Barely Up. Here's the Better Bet", "url": "https://llamawhimsical.com/quadrantid-meteor-shower-2027-peak-time/"}, {"date": "2026-11-27", "id": 25, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "Quadrantid Meteor Shower 2027: Peak Time by Location", "url": "https://earthshinejournal.com/quadrantid-meteor-shower-2027/"}, {"date": "2026-12-29", "id": 26, "last_updated": "2026-12-29", "snippet": "…", "source": "web", "title": "2027 Quadrantid meteor shower: Watch January 4 before dawn", "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower/"}, {"date": "2026-12-26", "id": 27, "last_updated": "2026-12-26", "snippet": "…", "source": "web", "title": "The Coming Week at a Glance: Dec 28, 2026 – Jan 3, 2027", "url": "https://www.newyorkalmanack.com/2026/12/coming-week-dec-28-2026-jan-3-2027/"}, {"date": "2026-12-29", "id": 28, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "2027 Quadrantid Meteor Shower Could Bring Over 100 Shooting Stars an Hour but Many Americans May Miss Its Peak", "url": "https://www.ibtimes.co.uk/2027-quadrantid-meteor-shower-us-peak-1841753"}, {"date": "2026-12-28", "id": 29, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "When is the Quadrantid meteor shower 2027 peak? The night of January 3-4, best before dawn", "url": "https://www.nacionale.com/en/articles/when-is-quadrantid-meteor-shower-2027-peak-best-time-to-watch-moon"}, {"date": "2026-12-07", "id": 30, "last_updated": "2026-12-30", "snippet": "…", "source": "web", "title": "Meteor shower guide 2027: Up next … the Quadrantids", "url": "https://earthsky.org/astronomy-essentials/earthskys-meteor-shower-guide/"}], "type": "search_results"}, "output_index": 1, "sequence_number": 12, "type": "response.output_item.done"}
+
+event: response.output_item.added
+data: {"item": {"content": [], "id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "role": "assistant", "status": "in_progress", "type": "message"}, "output_index": 2, "sequence_number": 13, "type": "response.output_item.added"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "-", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 14, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " **", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 15, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "Correction", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 16, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":**", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 17, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " In", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 18, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " New", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 19, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " York", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 20, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ",", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 21, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 22, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " predicted", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 23, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " peak", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 24, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " is", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 25, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " about", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 26, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 27, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "10", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 28, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 29, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "25", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 30, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " p", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 31, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".m", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 32, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 33, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " EST", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 34, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " on", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 35, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " January", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 36, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 37, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "3", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 38, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "—not", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 39, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " before", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 40, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " dawn", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 41, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "—but", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 42, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 43, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " radiant", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 44, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " is", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 45, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " only", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 46, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " about", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 47, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 48, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "4", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 49, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "°", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 50, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " above", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 51, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 52, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " horizon", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 53, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " then", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 54, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 55, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " [", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 56, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "17", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 57, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "][", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 58, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "18", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 59, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "]\n", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 60, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "-", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 61, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " **", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 62, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "Best", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 63, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " local", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 64, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " window", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 65, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":**", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 66, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " The", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 67, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " radiant", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 68, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " climbs", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 69, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " to", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 70, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " about", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 71, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 72, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "12", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 73, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "°", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 74, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " by", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 75, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " midnight", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 76, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " and", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 77, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 78, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "35", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 79, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "°", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 80, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " by", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 81, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 82, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "3", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 83, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " a", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 84, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".m", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 85, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".,", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 86, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " making", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 87, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " later", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 88, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " hours", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 89, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " more", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 90, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " practical", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 91, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " despite", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 92, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " being", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 93, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " past", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 94, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 95, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " predicted", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 96, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " peak", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 97, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 98, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " [", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 99, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "18", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 100, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "]\n", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 101, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "-", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 102, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " **", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 103, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "Un", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 104, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "certainty", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 105, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":**", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 106, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " The", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 107, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " IMO", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 108, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " says", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 109, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 110, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " peak", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 111, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " time", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 112, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " could", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 113, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " shift", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 114, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " by", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 115, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " about", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 116, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 117, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "2", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 118, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 119, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "5", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 120, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " hours", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 121, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ",", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 122, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " so", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 123, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 124, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " exact", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 125, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " maximum", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 126, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " is", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 127, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " not", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 128, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " certain", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 129, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 130, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " [", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 131, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "17", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 132, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "]\n", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 133, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "-", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 134, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " **", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 135, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "Moon", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 136, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "light", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 137, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":**", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 138, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " A", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 139, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " thin", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 140, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " cres", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 141, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "cent", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 142, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " rises", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 143, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " in", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 144, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " New", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 145, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " York", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 146, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " around", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 147, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " ", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 148, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "4", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 149, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ":", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 150, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "57", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 151, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " a", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 152, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".m", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 153, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".,", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 154, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " so", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 155, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " moon", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 156, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "light", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 157, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " should", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 158, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " be", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 159, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " limited", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 160, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " for", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 161, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " most", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 162, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " of", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 163, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " the", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 164, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " night", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 165, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": ".", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 166, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": " [", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 167, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "16", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 168, "type": "response.output_text.delta"}
+
+event: response.output_text.delta
+data: {"content_index": 0, "delta": "]", "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 169, "type": "response.output_text.delta"}
+
+event: response.output_text.done
+data: {"content_index": 0, "item_id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "output_index": 2, "sequence_number": 171, "text": "- **Correction:** In New York, the predicted peak is about 10:25 p.m. EST on January 3—not before dawn—but the radiant is only about 4° above the horizon then. [17][18]\n- **Best local window:** The radiant climbs to about 12° by midnight and 35° by 3 a.m., making later hours more practical despite being past the predicted peak. [18]\n- **Uncertainty:** The IMO says the peak time could shift by about 2.5 hours, so the exact maximum is not certain. [17]\n- **Moonlight:** A thin crescent rises in New York around 4:57 a.m., so moonlight should be limited for most of the night. [16]", "type": "response.output_text.done"}
+
+event: response.output_item.done
+data: {"item": {"content": [{"annotations": [], "text": "- **Correction:** In New York, the predicted peak is about 10:25 p.m. EST on January 3—not before dawn—but the radiant is only about 4° above the horizon then. [17][18]\n- **Best local window:** The radiant climbs to about 12° by midnight and 35° by 3 a.m., making later hours more practical despite being past the predicted peak. [18]\n- **Uncertainty:** The IMO says the peak time could shift by about 2.5 hours, so the exact maximum is not certain. [17]\n- **Moonlight:** A thin crescent rises in New York around 4:57 a.m., so moonlight should be limited for most of the night. [16]", "type": "output_text"}], "id": "msg_d21aec5b-407a-4007-a27e-74f8ffcb4699", "role": "assistant", "status": "completed", "type": "message"}, "output_index": 2, "sequence_number": 172, "type": "response.output_item.done"}
+
+event: response.completed
+data: {"response": {"status": "completed", "error": null, "incomplete_details": null}, "sequence_number": 173, "type": "response.completed"}
+
