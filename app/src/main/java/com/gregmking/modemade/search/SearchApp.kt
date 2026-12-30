@@ -1,6 +1,7 @@
 package com.gregmking.modemade.search
 
 import android.app.Application
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,8 @@ open class SearchApp : Application() {
             }
         }
     }
+    internal open val ears: Ears by lazy { PhoneEars(this) }
+    internal val listening by lazy { Listening(ears, settings) }
     internal var ask by mutableStateOf(AppAskState())
         private set
     internal var reading = Reading()
@@ -46,9 +49,17 @@ open class SearchApp : Application() {
         session.onIdle = { FinishService.stop(this) }
     }
 
+    /** Writes what is said where it could be typed. */
+    internal fun listen() {
+        val field = ask.field
+        listening.start(field.text.toString()) { field.setTextAndPlaceCursorAtEnd(it) }
+    }
+
     /** The panel is gone, or was left for too long, and so is everything in it. */
     internal fun forget() {
         leaving.settle()
+        listening.cancel()
+        listening.forgetTrouble()
         session.clear()
         ask = AppAskState()
         reading = Reading()

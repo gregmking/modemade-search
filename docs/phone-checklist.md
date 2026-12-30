@@ -25,6 +25,17 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 - [ ] Turn the phone, and change between light and dark, in the middle of an answer
 - [ ] Without a network: it says so, and the question is still there
 
+## Talking
+
+- [ ] Tap the microphone: Android asks once, a light tick says it is listening, and the words appear as you speak
+- [ ] Pause for ten seconds in the middle of a sentence, twice: it goes on listening, nothing is sent, and no word is missing
+- [ ] Search sends the whole question, the last word included. Stop opens the keyboard with the words in place
+- [ ] With Start listening chosen, holding the power button listens at once, and the other ways in don't
+- [ ] Music pauses while it listens, and goes on afterwards
+- [ ] In airplane mode it still writes, or says why it can't
+- [ ] Leave while it listens: Android's microphone dot goes away
+- [ ] Note which phones start again after a pause, if you can hear or see it
+
 ## Closing and leaving
 
 - [ ] Swipe down, tap outside, Back and Close each close it, and the next time it is empty

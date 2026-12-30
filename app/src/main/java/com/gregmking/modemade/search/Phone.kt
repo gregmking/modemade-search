@@ -32,6 +32,9 @@ internal fun Context.openAssistantSetting() {
     }
 }
 
+/** Where someone can allow what they turned down. */
+internal fun Context.openAppSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
+
 /** Marked as private, so the phone doesn't show it as it is copied. */
 internal fun Context.copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(getString(R.string.product_name), text).apply {
     description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }

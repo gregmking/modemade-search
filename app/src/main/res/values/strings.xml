@@ -21,6 +21,19 @@
     <string name="ask_close">Close</string>
     <string name="ask_new">New question</string>
     <string name="ask_back">Back to the answer</string>
+    <string name="talk">Talk</string>
+    <string name="listening">Listening</string>
+    <string name="listening_soon">Getting ready</string>
+    <string name="start_talking">Start talking</string>
+    <!-- Why nobody is listening -->
+    <string name="deaf_not_allowed">Search can’t use the microphone</string>
+    <string name="deaf_not_allowed_detail">Allow the microphone in Android’s settings to talk to Search.</string>
+    <string name="deaf_busy">The microphone is in use</string>
+    <string name="deaf_busy_detail">A call or another app has it. Try again when that’s done.</string>
+    <string name="deaf_offline_detail">This phone needs the internet to write down what you say. You can still type.</string>
+    <string name="deaf_failed">This phone isn’t writing down speech</string>
+    <string name="deaf_failed_detail">Its speech recognition didn’t answer. You can still type.</string>
+    <string name="open_settings">Open settings</string>
     <string name="searching">Searching the web</string>
     <string name="reading">Reading %1$s</string>
     <string name="copy">Copy</string>
@@ -93,11 +106,16 @@
     <string name="wishes_not_kept">This phone couldn’t store your instructions. Try again.</string>
     <string name="save">Save</string>
     <string name="ways">Ways to start</string>
-    <string name="on">On</string>
     <string name="add">Add</string>
     <string name="set_up">Set up</string>
     <string name="power">Hold the power button</string>
     <string name="power_about">Make Search the assistant</string>
+    <string name="power_types">Shows the keyboard</string>
+    <string name="power_listens">Starts listening</string>
+    <string name="power_type">Show the keyboard</string>
+    <string name="power_type_about">Type first. Tap the mic to talk.</string>
+    <string name="power_listen">Start listening</string>
+    <string name="power_listen_about">Talk right away. Nothing is sent until you tap Search.</string>
     <string name="widget">Home screen widget</string>
     <string name="widget_about">Ask without opening the app</string>
     <string name="widget_added">On your home screen</string>

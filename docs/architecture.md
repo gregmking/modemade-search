@@ -13,6 +13,8 @@ One app, two looks, no backend. A question goes from the phone straight to the p
 | `Claude`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
 | `Connection` | What providers share: sending, reading server-sent events, stopping, time limits, and one more try when told to wait a moment |
 | `Prompt` | What a provider is told besides the question. Each adds its own rule for citing |
+| `Listening` | Writes down what someone says, through every pause, until they say they are done |
+| `Recognizer`, `Microphone` | The phone's own speech recognition, and the sound it gets |
 | `AnswerText` | Turns the answer's Markdown and citations into blocks the shared components draw |
 | `Leaving`, `FinishService` | How long everything is kept after someone leaves, and a search that is still running then |
 | `Settings`, `Vault` | Who answers, and a key for each provider and someone's own instructions, encrypted |
@@ -26,6 +28,18 @@ One app, two looks, no backend. A question goes from the phone straight to the p
 2. The provider posts to its API, with everything said since the panel opened. Citations are left out of earlier answers, because each search counts its pages anew.
 3. Text and pages arrive as server-sent events. Cited pages are numbered first, in the order of the text, and a page keeps its number in the closer look.
 4. If nothing came, the question goes back to the field. If something did, it stays and can be tried again.
+
+## Talking
+
+`Listening` keeps one microphone open and hands its sound to the phone's `SpeechRecognizer` in a segmented session, which is meant to last until the sound ends. A pause never ends the listening and never sends anything. A recognizer that gives up during one is started again on the same sound, so nothing said in between is lost.
+
+Recognizers differ, so there are four ways to use one, tried in this order: on the device or the standard one, each with our sound or with a microphone of its own. One that turns out not to read our sound is remembered until the phone gets an update. With its own microphone a recognizer may miss a word as it starts again.
+
+| What ends it | What happens |
+| --- | --- |
+| Search | The microphone goes off, the last words get up to 3 seconds, and the question is sent |
+| Stop | The same with 1 second, and the words can be edited |
+| Leaving, or 2 minutes without a word | The words stay, and nothing is sent |
 
 ## Providers
 
@@ -65,7 +79,7 @@ Android can pause an app that is out of sight, which would cut a search short. `
 
 ## Ways in
 
-All of them open `SearchActivity`, which is `singleTask`, so an answer that is still kept comes back. The power button works through Android's choice of assistant: an activity for `ACTION_ASSIST` can hold that role without being a voice service. The extras Android sends along are ignored.
+All of them open `SearchActivity`, which is `singleTask`, so an answer that is still kept comes back. The power button works through Android's choice of assistant: an activity for `ACTION_ASSIST` can hold that role without being a voice service. The extras Android sends along are ignored. Someone can choose for it to start listening at once. The other ways in always bring up the keyboard.
 
 ## Skins
 
@@ -77,4 +91,4 @@ The installed build decides the skin. `app/src/material` (Pixel) and `app/src/no
 
 ## Tests
 
-`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. `FakeEars` stands in for the phone's microphone and recognizer. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).

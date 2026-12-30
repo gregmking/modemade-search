@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -27,17 +28,37 @@ class SearchActivity : ComponentActivity() {
         if (provider == null) if (it.resultCode == RESULT_CANCELED) openSettings(Place.Choice) else leave()
     }
 
+    private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { app.listen() }
+    /** The power button opened it, and someone wants to talk then. */
+    private var isToListen = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         provider = app.provider
         if (provider == null && savedInstanceState == null) openSettings(Place.Choice)
+        if (savedInstanceState == null) opened(intent)
         setContent {
             ModemadeTheme(SelectedSkin) {
-                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, (app.asked ?: it).name, ::openSource, ::openSettings, ::leave) } }
+                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, (app.asked ?: it).name, ::talk, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        opened(intent)
+    }
+
+    private fun opened(intent: Intent) { isToListen = intent.action == Intent.ACTION_ASSIST && app.settings.listensFirst }
+
+    override fun onResume() {
+        super.onResume()
+        if (isToListen && provider != null && app.ask.isOpen) app.listen()
+        isToListen = false
+    }
+
+    private fun talk() = if (hasMicrophone(this)) app.listen() else microphone.launch(Manifest.permission.RECORD_AUDIO)
 
     override fun onStart() {
         super.onStart()
@@ -50,6 +71,7 @@ class SearchActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        app.listening.cancel()
         // It was on its way out, and nobody will see the rest of that. Then there is nothing to keep either.
         if (!app.ask.isOpen && !isFinishing) leave()
         super.onStop()

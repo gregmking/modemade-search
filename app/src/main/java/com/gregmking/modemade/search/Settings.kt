@@ -2,6 +2,7 @@ package com.gregmking.modemade.search
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.util.Base64
 import java.io.IOException
 
@@ -42,6 +43,16 @@ internal class Settings(context: Context, private val vault: Vault) {
         get() = prefs.getBoolean("tile", false)
         set(value) = prefs.edit().putBoolean("tile", value).apply()
 
+    /** Holding the power button opens Search listening, rather than with the keyboard. */
+    var listensFirst: Boolean
+        get() = prefs.getBoolean("listens", false)
+        set(value) = prefs.edit().putBoolean("listens", value).apply()
+
+    /** Ways that turned out not to work with this phone's recognizer. An update of the phone may change that. */
+    var deafWays: Set<Way>
+        get() = if (prefs.getString(DEAF_ON, null) != Build.FINGERPRINT) emptySet() else prefs.getStringSet(DEAF, null).orEmpty().mapNotNull { name -> Way.entries.find { it.name == name } }.toSet()
+        set(value) = prefs.edit().putString(DEAF_ON, Build.FINGERPRINT).putStringSet(DEAF, value.map { it.name }.toSet()).apply()
+
     /** Encrypted where it is kept. Empty if there is nothing, or if this phone can't read it any more. Slow: not for the main thread. */
     private fun read(name: String): String = try {
         prefs.getString(name, null)?.let { vault.decrypt(Base64.decode(it, Base64.NO_WRAP), name).decodeToString() }.orEmpty()
@@ -60,5 +71,7 @@ internal class Settings(context: Context, private val vault: Vault) {
     private companion object {
         const val CHOICE = "provider"
         const val WISHES = "wishes"
+        const val DEAF = "deaf"
+        const val DEAF_ON = "deaf_on"
     }
 }

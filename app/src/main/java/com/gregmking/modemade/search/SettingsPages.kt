@@ -1,7 +1,10 @@
 package com.gregmking.modemade.search
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -22,8 +25,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.gregmking.modemade.design.api.AppActionPair
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppListRow
+import com.gregmking.modemade.design.api.AppOptionRow
 import com.gregmking.modemade.design.api.AppPage
 import com.gregmking.modemade.design.api.AppPages
+import com.gregmking.modemade.design.api.AppPanel
 import com.gregmking.modemade.design.api.AppRowGroup
 import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingIcon
@@ -93,6 +98,8 @@ private fun SettingsPage(settings: Settings, provider: String?, wishes: String?,
     var isAssistant by remember { mutableStateOf(isAssistant(context)) }
     var hasWidget by remember { mutableStateOf(AskWidget.isPlaced(context)) }
     var hasTile by remember { mutableStateOf(settings.hasTile) }
+    var listensFirst by remember { mutableStateOf(settings.listensFirst) }
+    var isChoosing by remember { mutableStateOf(false) }
     // Each may have changed elsewhere in the meantime.
     LifecycleResumeEffect(Unit) {
         isAssistant = isAssistant(context)
@@ -104,7 +111,10 @@ private fun SettingsPage(settings: Settings, provider: String?, wishes: String?,
     AppRowGroup({ Setting(it, R.string.wishes_title, wishes?.ifEmpty { stringResource(R.string.wishes_none) }.orEmpty(), UiSymbol.Edit, SettingTone.Warm) { go(Place.Wishes) } })
     AppSection(stringResource(R.string.ways))
     AppRowGroup(
-        { Setting(it, R.string.power, stringResource(if (isAssistant) R.string.on else R.string.power_about), UiSymbol.Output, SettingTone.Green, R.string.set_up.takeIf { !isAssistant }) { context.openAssistantSetting() } },
+        {
+            val about = if (!isAssistant) R.string.power_about else if (listensFirst) R.string.power_listens else R.string.power_types
+            Setting(it, R.string.power, stringResource(about), UiSymbol.Output, SettingTone.Green, R.string.set_up.takeIf { !isAssistant }) { if (isAssistant) isChoosing = true else context.openAssistantSetting() }
+        },
         {
             val canAdd = remember { AskWidget.canAdd(context) }
             val about = if (hasWidget) R.string.widget_added else if (canAdd) R.string.widget_about else R.string.widget_by_hand
@@ -120,6 +130,27 @@ private fun SettingsPage(settings: Settings, provider: String?, wishes: String?,
         { Setting(it, R.string.leaving, stringResource(R.string.leaving_about), UiSymbol.History, SettingTone.Green, onClick = null) },
         { Setting(it, R.string.provider, provider ?: stringResource(R.string.not_connected), UiSymbol.Search, SettingTone.Accent) { go(Place.Providers) } },
         { Setting(it, R.string.licenses, stringResource(R.string.licenses_about), UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } },
+    )
+    if (isChoosing) PowerPanel(listensFirst, { settings.listensFirst = it; listensFirst = it }) { isChoosing = false }
+}
+
+/** What holding the power button starts with. */
+@Composable
+private fun PowerPanel(listensFirst: Boolean, onChange: (Boolean) -> Unit, onDone: () -> Unit) = AppPanel(onDone, stringResource(R.string.ask_close)) {
+    val context = LocalContext.current
+    var isRefused by remember { mutableStateOf(false) }
+    fun choose(listens: Boolean) {
+        onChange(listens)
+        onDone()
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) choose(true) else isRefused = true }
+    AppSection(stringResource(R.string.power))
+    AppRowGroup(
+        { AppOptionRow(stringResource(R.string.power_type), stringResource(R.string.power_type_about), !listensFirst, { choose(false) }, it) },
+        {
+            AppOptionRow(stringResource(R.string.power_listen), stringResource(if (isRefused) R.string.deaf_not_allowed_detail else R.string.power_listen_about), listensFirst,
+                { if (hasMicrophone(context)) choose(true) else permission.launch(Manifest.permission.RECORD_AUDIO) }, it)
+        },
     )
 }
 

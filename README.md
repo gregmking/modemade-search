@@ -22,6 +22,7 @@ Every release comes in two versions with the same features. One follows Google's
 
 - Ask over any app, and read the answer as it arrives
 - See which sites it came from, and open them
+- Talk instead of typing, and take your time: a pause never sends anything
 - Look deeper when the first answer isn't enough
 - Ask follow-up questions
 - Start with the power button, a widget, a Quick Settings tile or the app icon
