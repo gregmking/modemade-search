@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search.baselineprofile
 
+import android.os.SystemClock
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,9 +37,11 @@ class BaselineProfileGenerator {
         for (page in listOf("Your instructions", "Search provider", "Licenses")) {
             expect(tap(By.text(page))) { "$page isn't there" }
             expect(device.wait(Until.gone(By.text(LAST)), 5_000)) { "$page didn't open" }
+            settle()
             flingList()
             expect(tap(By.desc("Back"))) { "$page has no Back" }
-            expect(device.wait(Until.hasObject(By.text(LAST)), 5_000)) { "Back didn't return to Settings" }
+            expect(device.wait(Until.hasObject(By.text(LAST)), 5_000)) { "Back didn't return from $page" }
+            settle()
         }
         flingList()
         expect(tap(By.desc("Back"))) { "Settings has no Back" }
@@ -64,6 +67,13 @@ class BaselineProfileGenerator {
             val screen = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
             throw AssertionError("${what()}. On screen:\n${screen.take(20_000)}")
         }
+    }
+
+    /** Waits for the page on its way out to be gone. Until then it has a Back too, which does nothing. */
+    private fun MacrobenchmarkScope.settle() {
+        val until = SystemClock.uptimeMillis() + 5_000
+        while (device.findObjects(By.desc("Back")).size > 1 && SystemClock.uptimeMillis() < until) SystemClock.sleep(50)
+        device.waitForIdle()
     }
 
     private fun MacrobenchmarkScope.flingList() {
