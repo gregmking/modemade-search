@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <drawable name="ic_search">@drawable/modemade_ic_search</drawable>
-    <dimen name="widget_height">72dp</dimen>
-    <dimen name="widget_icon">26dp</dimen>
-    <dimen name="widget_text">18sp</dimen>
-    <color name="widget_mark">@color/modemade_widget_accent</color>
 </resources>
