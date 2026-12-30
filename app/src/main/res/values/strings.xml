@@ -115,7 +115,8 @@
     <string name="choice_title">Choose who answers</string>
     <string name="choice_detail">Search sends your questions to the company you choose, using your own key. You can change this later in Settings.</string>
     <string name="choice_saved">Key saved on this phone.</string>
-    <string name="provider_detail">Your next question goes to the company you choose. If an answer is open, a follow-up sends that conversation too.</string>
+    <string name="provider_detail">Your next question goes to the company you choose.</string>
+    <string name="provider_detail_open">Your next question goes to the company you choose. If it follows up on the answer that’s open, that conversation goes along.</string>
     <string name="saved_keys">Keys</string>
     <string name="saved_key">%1$s key</string>
     <string name="saved_key_about">Replace or remove</string>

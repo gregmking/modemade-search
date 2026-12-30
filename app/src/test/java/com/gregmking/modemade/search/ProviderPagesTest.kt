@@ -175,6 +175,17 @@ class ProviderPagesTest {
         assertEquals(app.perplexity, app.provider)
     }
 
+    @Test fun `with an answer open, it says that a follow-up sends that along`() {
+        app.connect(app.perplexity)
+        answers("data: {\"type\":\"response.output_text.delta\",\"delta\":\"Soon.\"}\n\ndata: {\"type\":\"response.completed\"}\n\n")
+        rule.runOnUiThread { app.session.ask("When?") { true } }
+        until { app.session.turns.singleOrNull()?.first?.isWhole == true }
+        open(Place.Providers)
+        waitFor(R.string.provider_detail_open)
+        rule.runOnUiThread { app.session.clear() }
+        waitFor(R.string.provider_detail)
+    }
+
     @Test fun `without the key in use nobody answers, and nobody takes over`() {
         app.connect(app.claude)
         app.connect(app.perplexity)
