@@ -16,10 +16,10 @@ class AskWidget : AppWidgetProvider() {
 
         private fun of(context: Context) = ComponentName(context, AskWidget::class.java)
 
-        fun isPlaced(context: Context) = AppWidgetManager.getInstance(context).getAppWidgetIds(of(context)).isNotEmpty()
+        fun isPlaced(context: Context) = AppWidgetManager.getInstance(context)?.getAppWidgetIds(of(context))?.isNotEmpty() == true
 
         /** Not every home screen lets an app offer one. */
-        fun canAdd(context: Context) = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+        fun canAdd(context: Context) = AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
 
         /** Android asks first. */
         fun add(context: Context) { AppWidgetManager.getInstance(context).requestPinAppWidget(of(context), null, null) }

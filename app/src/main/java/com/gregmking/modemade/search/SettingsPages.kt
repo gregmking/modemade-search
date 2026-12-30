@@ -56,10 +56,12 @@ internal fun SettingsPages(app: SearchApp, atKey: Boolean, onNewKey: () -> Unit,
     var wishes by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(settings) { wishes = withContext(Dispatchers.IO) { settings.wishes } }
     val up = place.up.takeIf { !atKey }
-    val back = { if (up == null) onDone() else place = up }
-    AppPages(place, { from, to -> if (from.up == to || from.up?.up == to) PageMove.Close else PageMove.Open }, back = up, onBack = back) { shown ->
+    // Only from the page that is there: one on its way out can still be tapped.
+    fun leave(from: Place) { if (from == place) if (up == null) onDone() else place = up }
+    AppPages(place, { from, to -> if (from.up == to || from.up?.up == to) PageMove.Close else PageMove.Open }, back = up, onBack = { leave(place) }) { shown ->
+        val back = { leave(shown) }
         when (shown) {
-            Place.Settings -> SettingsPage(settings, wishes, { place = it }, onDone)
+            Place.Settings -> SettingsPage(settings, wishes, { if (place == shown) place = it }, back)
             Place.Wishes -> WishesPage(settings, wishes, { wishes = it }, back)
             Place.Key -> ConnectPerplexity(settings, app.perplexity::accepts, onNewKey, back)
             Place.Licenses -> LicensesPage({ license = it; place = Place.License }, back)

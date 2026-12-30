@@ -8,6 +8,9 @@ import android.provider.Settings as Phone
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.graphics.createBitmap
@@ -111,6 +115,32 @@ class SettingsTest {
         node(R.string.tile_added).assertExists()
         tile.onTileRemoved()
         assertFalse(app.settings.hasTile)
+    }
+
+    @Test fun `tapping Back twice goes back once`() {
+        open()
+        node(R.string.wishes_title).performClick()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        val back = rule.onNodeWithContentDescription(text(R.string.back))
+        val id = back.fetchSemanticsNode().id
+        back.performClick()
+        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.advanceTimeByFrame()
+        // The page on its way out still has the first of the two.
+        rule.onNode(SemanticsMatcher("the same button") { it.id == id }).performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        opened!!.onActivity { assertFalse(it.isFinishing) }
+        node(R.string.privacy).assertExists()
+    }
+
+    @Test fun `long instructions don't fill the page`() {
+        app.settings.saveWishes("Keep it short.\n".repeat(60))
+        open()
+        waitFor { rule.onAllNodes(androidx.compose.ui.test.hasText("Keep it short.", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        keep("settings-long")
+        node(R.string.power).assertIsDisplayed()
     }
 
     @Test fun `every license opens and leads back`() {
