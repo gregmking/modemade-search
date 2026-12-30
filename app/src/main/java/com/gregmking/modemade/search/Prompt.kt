@@ -28,7 +28,7 @@ $citing
 - Never write web addresses, and never add a list of sources.
 
 Layout
-- First line: the answer itself in one plain sentence of at most 20 words, with no heading, no bold and no citation.
+- First line: the answer itself in one plain sentence of at most 20 words, with no heading and no bold.
 - Then a blank line and one short paragraph of at most three sentences.
 - Then, only if useful, two to five points, each on its own line as "- **Label:** text", with a label of one to four words.
 - No headings, no tables unless the person asks to compare things, no closing summary, no offers of further help, no remarks about searching.

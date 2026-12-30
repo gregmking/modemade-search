@@ -21,6 +21,9 @@ class ProvidersTest {
         assertEquals(listOf("claude", "perplexity"), providers.map { it.id })
     }
 
+    /** One that adds citations by itself would be told two things at once. */
+    @Test fun onlyAProviderSaysHowToCite() = assertFalse("citation" in instructions(ZonedDateTime.now(), "", "").substringAfter("Layout"))
+
     @Test fun nothingElseKnowsTheirNames() {
         val names = providers.flatMap { listOf(it.name, it.company) }.distinct()
         fun naming(text: String) = names.filter { it.lowercase() in text.lowercase() }

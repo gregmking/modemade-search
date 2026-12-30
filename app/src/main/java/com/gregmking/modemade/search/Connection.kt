@@ -49,13 +49,16 @@ internal class Connection(
         fun found(found: Found)
     }
 
-    /** What [ask] finds. It gives up after [silence] seconds without a word, and lets no answer take longer than [whole]. It ends when nobody listens any more. */
+    /** What [ask] finds. It gives up after [silence] seconds without a word, and after [whole] seconds in all, however often it has to [Asking.send]. It ends when nobody listens any more. */
     fun listen(silence: Long, whole: Long, ask: suspend Asking.() -> Unit): Flow<Found> = callbackFlow {
-        val patient = client.newBuilder().readTimeout(silence, TimeUnit.SECONDS).callTimeout(whole, TimeUnit.SECONDS).build()
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(whole)
         val current = AtomicReference<Call>()
         val asking = object : Asking {
             private suspend fun open(request: Request): Response {
-                val call = patient.newCall(request)
+                val left = TimeUnit.NANOSECONDS.toMillis(end - System.nanoTime())
+                // To OkHttp, none left would mean no limit.
+                if (left <= 0) throw InterruptedIOException()
+                val call = client.newBuilder().readTimeout(silence, TimeUnit.SECONDS).callTimeout(left, TimeUnit.MILLISECONDS).build().newCall(request)
                 current.set(call)
                 // Whoever stopped listening in the meantime has only cancelled the call before.
                 currentCoroutineContext().ensureActive()

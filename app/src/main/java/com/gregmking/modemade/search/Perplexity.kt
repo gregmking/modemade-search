@@ -12,7 +12,7 @@ internal class Perplexity(base: String = "https://api.perplexity.ai", client: Ok
     override val about = R.string.perplexity_about
     override val hint = null
     override val keys = "https://console.perplexity.ai"
-    override val citing = """- After each sentence or point that rests on a search result, cite it with the source's id in square brackets, exactly as the tool gives it, such as [1] or [web:1]. Put several side by side: [1][3]."""
+    override val citing = """- After each sentence or point that rests on a search result, cite it with the source's id in square brackets, exactly as the tool gives it, such as [1] or [web:1]. Put several side by side: [1][3]. Only the first line has none."""
 
     private val connection = Connection(base, client, trouble = ::trouble)
 

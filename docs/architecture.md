@@ -45,7 +45,7 @@ It uses Anthropic's [Messages API](https://platform.claude.com/docs/en/build-wit
 
 - **Citations** come as data beside a passage, so `Claude` adds the marks once the passage ends.
 - **Notes** Claude writes before a search aren't part of the answer. `Found.Keep` takes the text back to the last cited passage.
-- **A long search can pause.** What there is so far is sent back unchanged, and Claude goes on, at most twice.
+- **A long search can pause.** What there is so far is sent back, and Claude goes on, at most twice. After a fallback, what the model before was thinking is left out, as Anthropic asks. The time limit is for all of it together.
 - **A question Claude declines** may be taken by another Claude model in the same stream ([fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback), in beta).
 - **Some errors have no code**, only words: no credit, a spending limit, and web search being turned off. If those words change, Search says that Claude isn't answering.
 

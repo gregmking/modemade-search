@@ -75,6 +75,14 @@ abstract class ProviderTest {
         assertEquals(before + 1, server.requestCount)
     }
 
+    @Test fun theTimeForAnAnswerIsForAllOfIt() {
+        val connection = Connection(base, OkHttpClient()) { _, _ -> Trouble.Service }
+        repeat(9) { server.enqueue(MockResponse.Builder().body("data: {}\n\n").headersDelay(400, TimeUnit.MILLISECONDS).build()) }
+        val from = System.nanoTime()
+        assertEquals(Trouble.Service, failure { runBlocking { connection.listen(silence = 5, whole = 1) { while (true) send("/", "key", JSONObject()) { true } }.toList() } })
+        assertTrue(System.nanoTime() - from < 3_000_000_000)
+    }
+
     @Test fun noConnectionIsOffline() {
         server.close()
         assertEquals(Trouble.Offline, trouble())

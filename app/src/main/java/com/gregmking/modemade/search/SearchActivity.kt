@@ -65,7 +65,9 @@ class SearchActivity : ComponentActivity() {
     }
 
     internal fun openSettings(start: Place) {
-        settings.launch(SettingsActivity.intent(this, start).comingBack())
+        // The key that was refused may not be the one in use any more.
+        val page = if (start == Place.Key && app.asked != app.provider) Place.Providers else start
+        settings.launch(SettingsActivity.intent(this, page).comingBack())
     }
 
     internal companion object {

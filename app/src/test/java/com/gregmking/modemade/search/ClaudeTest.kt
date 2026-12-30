@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import com.gregmking.modemade.design.api.AnswerBlock
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -19,9 +20,11 @@ class ClaudeTest : ProviderTest() {
     private fun cite(site: String) = """{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"https://$site.example/","title":"$site","cited_text":"…","encrypted_index":"i"}}"""
     private fun text(vararg pieces: String, cited: List<String> = emptyList()) =
         block("""{"type":"text","text":""}""", *cited.map(::cite).toTypedArray(), *pieces.map { """{"type":"text_delta","text":${JSONObject.quote(it)}}""" }.toTypedArray())
-    private fun search(vararg sites: String) =
-        block("""{"type":"server_tool_use","id":"s$index","name":"web_search","input":{}}""", """{"type":"input_json_delta","partial_json":""}""", """{"type":"input_json_delta","partial_json":"{\"query\":"}""", """{"type":"input_json_delta","partial_json":"\"when\"}"}""") +
-            block("""{"type":"web_search_tool_result","tool_use_id":"s$index","content":[${sites.joinToString { """{"type":"web_search_result","url":"https://$it.example/","title":"$it","encrypted_content":"c"}""" }}]}""")
+    private fun search(vararg sites: String): String {
+        val id = "s$index"
+        return block("""{"type":"server_tool_use","id":"$id","name":"web_search","input":{}}""", """{"type":"input_json_delta","partial_json":""}""", """{"type":"input_json_delta","partial_json":"{\"query\":"}""", """{"type":"input_json_delta","partial_json":"\"when\"}"}""") +
+            block("""{"type":"web_search_tool_result","tool_use_id":"$id","content":[${sites.joinToString { """{"type":"web_search_result","url":"https://$it.example/","title":"$it","encrypted_content":"c"}""" }}]}""")
+    }
     private val thinking get() = block("""{"type":"thinking","thinking":"","signature":""}""", """{"type":"signature_delta","signature":"sig"}""")
     private fun message(vararg blocks: String, stop: String = "end_turn") = event("""{"type":"message_start","message":{"id":"m","content":[]}}""") + event("""{"type":"ping"}""") + blocks.joinToString("") +
         event("""{"type":"message_delta","delta":{"stop_reason":"$stop","stop_sequence":null},"usage":{"output_tokens":9}}""") + event("""{"type":"message_stop"}""")
@@ -38,6 +41,13 @@ class ClaudeTest : ProviderTest() {
     @Test fun aMarkGoesBeforeTheSpaceAtTheEnd() {
         answer(message(search("a", "b"), text("- One.\n", cited = listOf("a", "b", "a")), text("- Two.", cited = listOf("b")), text("\n")))
         assertEquals("- One.[web:1][web:2]\n- Two.[web:2]", ask().text)
+    }
+
+    @Test fun aMarkStaysInItsTable() {
+        answer(message(search("a"), text("Yes.\n\n| A | B |\n|---|---|\n"), text("| 1 | 2 |", cited = listOf("a")), text("\n| 3 | 4 |")))
+        val text = ask().text
+        assertTrue(text, "| 1 | 2[web:1] |\n| 3 | 4" in text)
+        assertEquals("A   B\n1   2\n3   4", (answerBlocks(text, lead = true) { null }.last() as AnswerBlock.Plain).text)
     }
 
     @Test fun whatWasCitedStaysWhenItSearchesAgain() {
@@ -96,6 +106,15 @@ class ClaudeTest : ProviderTest() {
         assertEquals("It is near.", ask().text)
         answer(message(text("It is near."), block("""{"type":"fallback"}"""), search("a"), text("Very.")))
         assertEquals("It is near.\n\nVery.", ask().text)
+    }
+
+    @Test fun afterAnotherModelTookOverOnlyWhatItMayReadIsSentBack() {
+        answer(message(thinking, search("a"), block("""{"type":"server_tool_use","id":"open","name":"web_search","input":{}}"""), block("""{"type":"fallback"}"""), thinking, text("Soon."), stop = "pause_turn"))
+        answer(message(text(" Very.")))
+        assertEquals("Soon. Very.", ask().text)
+        sent()
+        assertEquals(listOf("server_tool_use", "web_search_tool_result", "fallback", "thinking", "text"),
+            sent().second.optJSONArray("messages").objects.last().optJSONArray("content").objects.map { it.getString("type") })
     }
 
     @Test fun anAnswerCutShortByLengthIsStillOne() {

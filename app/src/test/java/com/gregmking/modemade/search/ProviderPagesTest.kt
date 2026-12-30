@@ -150,6 +150,17 @@ class ProviderPagesTest {
     @Test fun `another provider takes over once its key works, in light`() = changing("light")
     @Test @Config(qualifiers = "+night") fun `another provider takes over once its key works, in the dark`() = changing("dark")
 
+    @Test fun `a change still counts after the phone was turned`() {
+        app.connect(app.claude)
+        app.connect(app.perplexity)
+        open(Place.Providers)
+        option(app.claude).performClick()
+        opened!!.recreate()
+        opened!!.onActivity { page = it }
+        back()
+        assertEquals(Activity.RESULT_OK, result())
+    }
+
     @Test fun `a new key for the other one doesn't change who answers`() {
         app.connect(app.claude)
         app.connect(app.perplexity)
@@ -243,5 +254,10 @@ class ProviderPagesTest {
             shadowOf(it).receiveResult(shadowOf(it).nextStartedActivityForResult.intent, Activity.RESULT_OK, null)
         }
         waitFor(R.string.service, "Claude")
+        // Nor is it the other one's key that was refused.
+        opened!!.onActivity {
+            (it as SearchActivity).openSettings(Place.Key)
+            assertEquals(Place.Providers.name, shadowOf(it).nextStartedActivityForResult.intent.getStringExtra("start"))
+        }
     }
 }

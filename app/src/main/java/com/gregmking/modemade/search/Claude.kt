@@ -69,7 +69,7 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
         /** How much was passed on, and how much of that is sure to stay. */
         private var length = 0
         private var kept = 0
-        /** Space at the end waits: a mark goes before it. */
+        /** Space at the end waits, and so does the edge of a table: a mark goes before them. */
         private var space = ""
 
         /** Whether that was the last. */
@@ -103,13 +103,16 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
                 // An error, such as one search too many, is not a list. Claude goes on without.
                 "web_search_tool_result" -> started.optJSONArray("content").objects.forEach { idOf(it) }
                 // The next model goes on from the text there is.
-                "fallback" -> kept = length
+                "fallback" -> {
+                    kept = length
+                    dropUnfinished()
+                }
             }
         }
 
         private fun add(delta: JSONObject) {
             when (delta.text("type")) {
-                "text_delta" -> delta.text("text")?.let { written.append(it); say(it) }
+                "text_delta" -> delta.text("text")?.let { written.append(it); if (block.text("type") == "text") say(it) }
                 "thinking_delta" -> delta.text("thinking")?.let(written::append)
                 "input_json_delta" -> delta.text("partial_json")?.let(written::append)
                 "signature_delta" -> block.put("signature", delta.text("signature"))
@@ -122,7 +125,7 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
 
         private fun end() {
             when (block.text("type")) {
-                "text" -> block.put("text", written.toString())
+                "text", "connector_text" -> block.put("text", written.toString())
                 "thinking" -> block.put("thinking", written.toString())
                 "server_tool_use" -> if (written.isNotEmpty()) try { block.put("input", JSONObject(written.toString())) } catch (_: JSONException) { throw Refused(Trouble.Service) }
             }
@@ -130,6 +133,13 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
             if (cited.isEmpty()) return
             pass(cited.joinToString("") { "[$it]" })
             kept = length
+        }
+
+        /** What the model before was thinking, or still about to search for, can't be sent back once another has taken over. */
+        private fun dropUnfinished() {
+            val before = blocks.objects
+            val answered = before.mapNotNull { it.text("tool_use_id") }
+            blocks = JSONArray(before.filter { it.text("type") !in Thoughts && (it.text("type") != "server_tool_use" || it.text("id") in answered) })
         }
 
         /** A page found twice keeps its id. Null if it can't be opened. */
@@ -144,7 +154,7 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
 
         private fun say(text: String) {
             val all = space + text
-            val words = all.trimEnd()
+            val words = all.trimEnd { it.isWhitespace() || it == '|' }
             space = all.substring(words.length)
             if (words.isNotEmpty()) pass(words)
         }
@@ -166,6 +176,7 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
         const val SILENCE = 90L
         const val WHOLE = 165L
         const val PAUSES = 2
+        val Thoughts = setOf("thinking", "redacted_thinking", "connector_text")
 
         fun trouble(status: Int, error: JSONObject): Trouble {
             val message = error.text("message").orEmpty()
