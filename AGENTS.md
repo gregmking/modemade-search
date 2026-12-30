@@ -9,7 +9,7 @@ Android search panel for the Modemade family. It opens over the app in use, send
 - The Nothing build stays free of Material 3 (`checkSkinIsolation` checks it).
 - Never copy OEM assets, fonts or artwork.
 
-Read [PRIVACY.md](PRIVACY.md) before changing data handling.
+Read [PRIVACY.md](PRIVACY.md) before changing data handling, and [docs/architecture.md](docs/architecture.md) for how the parts fit together. What needs a phone goes on the [checklist](docs/phone-checklist.md).
 
 ## Build and verify
 
@@ -29,7 +29,8 @@ A new checkout needs `git submodule update --init` and an SDK path in `ANDROID_H
 ## Preserve these invariants
 
 - A question and its answer live only in memory. Never write them to disk, saved state, logs or a notification.
-- Closing the panel erases them at once.
+- Closing the panel erases them at once. Leaving it erases them after 2 minutes, or 10 while a source is being read.
+- `app/src/profile` is only for recording startup profiles. Nothing of it may reach a release.
 - Nothing is backed up or moved to another phone.
 - Keep user-visible strings in resources.
 
