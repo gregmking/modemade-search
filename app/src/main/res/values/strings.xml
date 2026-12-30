@@ -25,11 +25,14 @@
     <string name="add_something">Add photos or files</string>
     <string name="photos">Photos</string>
     <string name="files">Files</string>
+    <string name="add_screen">Add screen</string>
+    <string name="your_screen">Your screen</string>
     <string name="photo">Photo</string>
     <string name="file">File</string>
     <string name="adding">Adding…</string>
     <string name="remove">Remove %1$s</string>
     <string name="ask_photo">Ask about this photo</string>
+    <string name="ask_screen">Ask about your screen</string>
     <string name="ask_file">Ask about this file</string>
     <string name="ask_these">Ask about these</string>
     <string name="ok">OK</string>

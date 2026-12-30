@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import android.app.KeyguardManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.createBitmap
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -175,6 +177,69 @@ class AttachmentTest {
         rule.onNodeWithContentDescription(text(R.string.remove, "Notes.txt"), useUnmergedTree = true).performClick()
         rule.waitForIdle()
         assertTrue(names().isEmpty())
+    }
+
+    private fun hold(picture: Bitmap?) = rule.runOnUiThread {
+        val session = AssistantSession(app)
+        shadowOf(session).create()
+        session.onPrepareShow(null, 0)
+        session.onShow(null, 0)
+        val start = shadowOf(session).lastAssistantActivityIntent!!
+        assertEquals(Intent.ACTION_ASSIST, start.action)
+        assertEquals(SearchActivity::class.java.name, start.component!!.className)
+        // It comes when it comes.
+        if (opened == null) opened = ActivityScenario.launch(start)
+        session.onHandleScreenshot(picture)
+    }.also { rule.waitForIdle() }
+    private fun offers() = rule.onAllNodesWithText(text(R.string.add_screen)).fetchSemanticsNodes().size
+
+    @Test fun `what is on the screen goes along only if it is added`() {
+        app.connect()
+        hold(createBitmap(1080, 2400).apply { eraseColor(Color.rgb(224, 159, 107)) })
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen-offer")
+        assertTrue(names().isEmpty())
+        rule.onNodeWithText(text(R.string.add_screen)).performClick()
+        until { names().isNotEmpty() }
+        rule.waitForIdle()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen")
+        assertEquals(0, offers())
+        // Taken off, it can be added again.
+        rule.onNodeWithContentDescription(text(R.string.remove, text(R.string.your_screen)), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.your_screen)).performClick()
+        until { names() == listOf(text(R.string.your_screen)) }
+        app.server.enqueue(MockResponse.Builder().body(recorded("first")).build())
+        rule.onNode(hasSetTextAction()).performTextInput("What is this?")
+        rule.onNodeWithContentDescription(text(R.string.ask_send)).performClick()
+        until { app.session.turns.isNotEmpty() && !app.session.isWorking }
+        assertEquals(1, app.session.turns.single().attachments.size)
+        assertNull(app.screen.picture)
+    }
+
+    @Test fun `a picture of the screen doesn't outlast the panel, or show it`() {
+        app.connect()
+        hold(createBitmap(10, 20))
+        assertEquals(1, offers())
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertNull(app.screen.picture)
+        // Too late.
+        app.screen.came(createBitmap(10, 20))
+        assertNull(app.screen.picture)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        hold(createBitmap(10, 20))
+        assertEquals(0, offers())
+    }
+
+    @Test fun `a locked phone, or an app that doesn't allow it, has nothing to offer`() {
+        app.connect()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        hold(createBitmap(10, 20))
+        assertEquals(0, offers())
+        rule.runOnUiThread { app.screen.expect(); app.screen.came(null) }
+        rule.waitForIdle()
+        assertEquals(0, offers())
     }
 
     @Test fun `looking for a photo isn't leaving`() {

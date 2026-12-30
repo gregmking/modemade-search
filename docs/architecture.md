@@ -88,7 +88,7 @@ Android can pause an app that is out of sight, which would cut a search short. `
 
 ## Ways in
 
-All of them open `SearchActivity`, which is `singleTask`, so an answer that is still kept comes back. The power button works through Android's choice of assistant: an activity for `ACTION_ASSIST` can hold that role without being a voice service. The extras Android sends along are ignored. Someone can choose for it to start listening at once. The other ways in always bring up the keyboard.
+All of them open `SearchActivity`, which is `singleTask`, so an answer that is still kept comes back. The power button works through Android's choice of assistant. `AssistantService` holds that role, and `AssistantSession` opens the panel at once. Android hands over a picture of the screen a moment later, which `Screen` keeps in memory until it is added, or the question is sent, or the panel is left. There is none on a locked phone, over the panel itself, or where an app forbids screenshots. The service names no recognizer, since Android 12 and later don't use one. It declares `usesAssistData` because Android seems to take the picture only together with details of the page, which are ignored. That hasn't been checked on a phone. `SearchActivity` also answers `ACTION_ASSIST` itself, for whatever opens an assistant that way. Someone can choose for it to start listening at once. The other ways in always bring up the keyboard.
 
 ## Skins
 

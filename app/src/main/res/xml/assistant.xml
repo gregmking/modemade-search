@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android asks for a recognitionService, but hasn't used it since Android 12. Search has none.
+     As far as is known, Android only takes the picture together with what it knows about the page, hence usesAssistData. The text on the screen isn't asked for. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:recognitionService="com.gregmking.modemade.search.None"
+    android:sessionService="com.gregmking.modemade.search.AssistantSessionService"
+    android:supportsAssist="true"
+    android:usesAssistData="true"
+    android:usesAssistScreenshots="true"
+    tools:targetApi="37" />

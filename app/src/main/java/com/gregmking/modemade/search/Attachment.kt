@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 enum class Kind { Photo, Pdf, Text }
 
 /** Something that goes along with a question, as it is sent. It is only ever in memory. */
-class Attachment(val name: String, val kind: Kind, val data: ByteArray, val preview: ImageBitmap? = null) {
+class Attachment(val name: String, val kind: Kind, val data: ByteArray, val preview: ImageBitmap? = null, val isScreen: Boolean = false) {
     /** Photos are always sent as this. */
     val type get() = when (kind) { Kind.Photo -> "image/jpeg"; Kind.Pdf -> "application/pdf"; Kind.Text -> "text/plain" }
     val text get() = data.decodeToString()
@@ -56,7 +56,7 @@ internal class AttachmentReader(private val context: Context, private val pages:
     private val files: ContentResolver get() = context.contentResolver
 
     /** Slow. [room] is how many bytes may still go along. */
-    fun read(from: Uri, room: Int): Attachment = try {
+    fun read(from: Uri, room: Int): Attachment = safely {
         // Another app may hand over the address of a file of ours.
         if (from.scheme != ContentResolver.SCHEME_CONTENT) throw NotFit(Unfit.Unreadable)
         val name = nameOf(from)
@@ -71,6 +71,17 @@ internal class AttachmentReader(private val context: Context, private val pages:
             type.startsWith("text/") || type == "application/json" || type.isUnknown && name?.substringAfterLast('.')?.lowercase() in plain -> text(name ?: context.getString(R.string.file), bytes(from, minOf(room, LONGEST_TEXT)))
             else -> throw NotFit(Unfit.Kind)
         }
+    }
+
+    /** What was on the screen. Slow. */
+    fun screen(picture: Bitmap): Attachment = safely {
+        // It may only be on the graphics chip.
+        val copy = if (picture.config == Bitmap.Config.HARDWARE) picture.copy(Bitmap.Config.ARGB_8888, false) ?: throw NotFit(Unfit.Unreadable) else picture
+        photo(context.getString(R.string.your_screen), copy, isScreen = true)
+    }
+
+    private fun safely(read: () -> Attachment): Attachment = try {
+        read()
     } catch (e: NotFit) {
         throw e
     } catch (_: SecurityException) {
@@ -121,12 +132,12 @@ internal class AttachmentReader(private val context: Context, private val pages:
         private val plain = setOf("txt", "md", "csv", "json", "log", "xml")
 
         /** A picture as it is sent. Whatever its file said about where and when it was taken stays behind. */
-        fun photo(name: String, picture: Bitmap): Attachment {
+        fun photo(name: String, picture: Bitmap, isScreen: Boolean = false): Attachment {
             val long = maxOf(picture.width, picture.height)
             val fit = if (long <= LONGEST) picture else picture.scale((picture.width * LONGEST / long).coerceAtLeast(1), (picture.height * LONGEST / long).coerceAtLeast(1))
             val out = ByteArrayOutputStream()
             if (!fit.compress(Bitmap.CompressFormat.JPEG, 88, out)) throw NotFit(Unfit.Unreadable)
-            return Attachment(name, Kind.Photo, out.toByteArray(), fit.small().asImageBitmap())
+            return Attachment(name, Kind.Photo, out.toByteArray(), fit.small().asImageBitmap(), isScreen)
         }
     }
 }
@@ -175,8 +186,12 @@ internal class Attachments(private val scope: CoroutineScope, private val reader
         private set
     private var job: Job? = null
 
+    fun read(from: List<Uri>) = gather(from.map { uri -> { room -> reader.read(uri, room) } })
+
+    fun readScreen(picture: Bitmap) = gather(listOf { reader.screen(picture) })
+
     /** One after another, up to the first that doesn't fit. */
-    fun read(from: List<Uri>) {
+    private fun gather(from: List<(Int) -> Attachment>) {
         if (from.isEmpty()) return
         val before = job
         trouble = null
@@ -184,11 +199,11 @@ internal class Attachments(private val scope: CoroutineScope, private val reader
         job = scope.launch {
             before?.join()
             try {
-                for (uri in from) {
+                for (read in from) {
                     if (all.size >= MOST) throw NotFit(Unfit.Size)
                     // Everything goes along again with each follow-up.
                     val room = ROOM - (sent() + all).sumOf { it.data.size }
-                    val next = withContext(Dispatchers.IO) { reader.read(uri, room) }
+                    val next = withContext(Dispatchers.IO) { read(room) }
                     if (next.data.size > room) throw NotFit(Unfit.Size)
                     all += next
                 }
@@ -207,11 +222,6 @@ internal class Attachments(private val scope: CoroutineScope, private val reader
             now?.join()
             if (now == job && !isReading && trouble == null) then()
         }
-    }
-
-    fun add(attachment: Attachment) {
-        trouble = null
-        if (all.size < MOST) all += attachment else trouble = Unfit.Size
     }
 
     fun remove(attachment: Attachment) {

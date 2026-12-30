@@ -78,9 +78,9 @@ internal class Reading {
     }
 }
 
-/** Asking, and what came of it. [provider] is the name of whoever was asked, [onTalk] starts [listening], and [onAdd] finds more [attachments]. */
+/** Asking, and what came of it. [provider] is the name of whoever was asked, [onTalk] starts [listening], and [onAdd] finds more [attachments], next to what is on the [screen]. */
 @Composable
-internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, attachments: Attachments, provider: String, onTalk: () -> Unit, onAdd: (Kind) -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, attachments: Attachments, screen: Screen, provider: String, onTalk: () -> Unit, onAdd: (Kind) -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
     val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
@@ -105,6 +105,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         if (question.isBlank() || session.isWorking) return
         state.field.clearText()
         attachments.forgetTrouble()
+        screen.forget()
         session.ask(question, attachments.take(), ::back)
     }
     /** Waits for what is still being read. */
@@ -145,7 +146,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
 
     val about = when (attachments.list.size) {
         0 -> null
-        1 -> if (attachments.list.single().kind == Kind.Photo) R.string.ask_photo else R.string.ask_file
+        1 -> attachments.list.single().let { if (it.isScreen) R.string.ask_screen else if (it.kind == Kind.Photo) R.string.ask_photo else R.string.ask_file }
         else -> R.string.ask_these
     }
 
@@ -156,6 +157,8 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         onDispose { view.keepScreenOn = false }
     }
 
+    val picture = screen.picture.takeIf { !attachments.isReading && attachments.list.none { it.isScreen } }
+    val addScreen = { if (picture != null) attachments.readScreen(picture) }
     AppAskOverlay(
         state,
         AskWords(
@@ -163,14 +166,16 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); screen.forget(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
         alert = (unfit(attachments) ?: deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
         attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
-        adding = AskAdding(stringResource(R.string.add_something), listOf(
+        offer = if (picture == null) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
+        adding = AskAdding(stringResource(R.string.add_something), listOfNotNull(
             AskAddition(stringResource(R.string.photos), UiSymbol.Photo) { onAdd(Kind.Photo) },
             AskAddition(stringResource(R.string.files), UiSymbol.File) { onAdd(Kind.Pdf) },
+            if (picture == null) null else AskAddition(stringResource(R.string.your_screen), UiSymbol.Screen, addScreen),
         )),
         talk = LabeledAction(stringResource(R.string.talk), ::talk),
         listening = if (!listening.isActive) null else AskListening(

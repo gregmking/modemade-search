@@ -36,6 +36,7 @@ open class SearchApp : Application() {
     }
     internal open val reader by lazy { AttachmentReader(this) }
     internal val attachments by lazy { Attachments(MainScope(), reader) { session.turns.flatMap { it.attachments } } }
+    internal val screen = Screen()
     internal open val ears: Ears by lazy { PhoneEars(this) }
     internal val listening by lazy { Listening(ears, settings) }
     internal var ask by mutableStateOf(AppAskState())
@@ -63,6 +64,7 @@ open class SearchApp : Application() {
         listening.cancel()
         listening.forgetTrouble()
         attachments.clear()
+        screen.forget()
         session.clear()
         ask = AppAskState()
         reading = Reading()
