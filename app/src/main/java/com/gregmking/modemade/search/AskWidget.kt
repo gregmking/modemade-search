@@ -1,0 +1,27 @@
+package com.gregmking.modemade.search
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.widget.RemoteViews
+
+/** Opens the panel from the home screen. It looks like the field, and never shows a question. */
+class AskWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = manager.updateAppWidget(ids, views(context))
+
+    internal companion object {
+        fun views(context: Context) = RemoteViews(context.packageName, R.layout.widget).apply { setOnClickPendingIntent(R.id.ask, SearchActivity.pending(context)) }
+
+        private fun of(context: Context) = ComponentName(context, AskWidget::class.java)
+
+        fun isPlaced(context: Context) = AppWidgetManager.getInstance(context).getAppWidgetIds(of(context)).isNotEmpty()
+
+        /** Not every home screen lets an app offer one. */
+        fun canAdd(context: Context) = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+
+        /** Android asks first. */
+        fun add(context: Context) { AppWidgetManager.getInstance(context).requestPinAppWidget(of(context), null, null) }
+    }
+}

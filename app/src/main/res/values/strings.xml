@@ -71,6 +71,39 @@
     <string name="not_deeper_busy">Your answer is still here. Wait a moment, then try again.</string>
     <string name="not_deeper_service">Your answer is still here. Try again in a moment.</string>
 
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="answers">Answers</string>
+    <string name="wishes_title">Your instructions</string>
+    <string name="wishes_none">Tone, length, units or language</string>
+    <string name="wishes_detail">Say how you want to be answered. Search sends this to Perplexity with each question.</string>
+    <string name="wishes_label">Instructions</string>
+    <string name="wishes_example">Keep it short. Use metric.</string>
+    <string name="wishes_long">Keep it under 1,000 characters.</string>
+    <string name="wishes_not_kept">This phone couldn’t store your instructions. Try again.</string>
+    <string name="save">Save</string>
+    <string name="ways">Ways to start</string>
+    <string name="on">On</string>
+    <string name="add">Add</string>
+    <string name="set_up">Set up</string>
+    <string name="power">Hold the power button</string>
+    <string name="power_about">Make Search the assistant</string>
+    <string name="widget">Home screen widget</string>
+    <string name="widget_about">Ask without opening the app</string>
+    <string name="widget_added">On your home screen</string>
+    <string name="widget_by_hand">Add it from your home screen’s widgets</string>
+    <string name="tile">Quick Settings tile</string>
+    <string name="tile_about">Ask from the top of the screen</string>
+    <string name="tile_added">In Quick Settings</string>
+    <string name="privacy">Privacy and account</string>
+    <string name="leaving">When you leave</string>
+    <string name="leaving_about">Keep the answer for 2 minutes</string>
+    <string name="perplexity">Perplexity</string>
+    <string name="connected">Connected</string>
+    <string name="not_connected">Not connected</string>
+    <string name="licenses">Licenses</string>
+    <string name="licenses_about">Fonts and icons in this app</string>
+
     <!-- The key -->
     <string name="connect_title">Connect Perplexity</string>
     <string name="connect_detail">Use your own key. Your questions go straight to Perplexity, and it charges your account for each one. Perplexity may keep your questions, even after they’re gone from this phone.</string>

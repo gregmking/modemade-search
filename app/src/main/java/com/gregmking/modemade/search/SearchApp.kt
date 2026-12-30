@@ -20,8 +20,8 @@ open class SearchApp : Application() {
     internal val session by lazy {
         SearchSession(MainScope()) { talk, effort ->
             flow {
-                val key = withContext(Dispatchers.IO) { settings.key }
-                emitAll(perplexity.ask(key, talk, instructions(ZonedDateTime.now(), wishes = ""), effort))
+                val (key, wishes) = withContext(Dispatchers.IO) { settings.key to settings.wishes }
+                emitAll(perplexity.ask(key, talk, instructions(ZonedDateTime.now(), wishes), effort))
             }
         }
     }

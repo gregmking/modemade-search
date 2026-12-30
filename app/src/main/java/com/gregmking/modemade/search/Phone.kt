@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.provider.Settings
 import androidx.core.net.toUri
 
 /** Opens a page in a browser tab over the panel, so that Back leads to the answer again. False without a browser. */
@@ -17,6 +18,15 @@ internal fun Context.openWeb(address: String): Boolean = try {
     true
 } catch (_: ActivityNotFoundException) {
     false
+}
+
+/** Where Android keeps its choice of assistant. Some phones only have the page above it. */
+internal fun Context.openAssistantSetting() {
+    for (page in listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) try {
+        return startActivity(Intent(page))
+    } catch (_: ActivityNotFoundException) {
+        continue
+    }
 }
 
 /** Marked as private, so the phone doesn't show it as it is copied. */

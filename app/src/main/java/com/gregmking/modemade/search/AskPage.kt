@@ -49,7 +49,7 @@ import kotlinx.coroutines.flow.first
 
 /** Asking, and what came of it. */
 @Composable
-internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (String) -> Unit, onSettings: () -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (String) -> Unit, onSettings: (atKey: Boolean) -> Unit, onClosed: () -> Unit) {
     // Whose sources are being looked at.
     var listed by remember { mutableStateOf<Turn?>(null) }
     val read = rememberScrollState()
@@ -105,10 +105,10 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = onSettings, onNew = { session.clear(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(false) }, onNew = { session.clear(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) ({ listed = null }) else null,
-        alert = alert(session, ::again, onSettings).takeIf { shown == null },
+        alert = alert(session, ::again) { onSettings(true) }.takeIf { shown == null },
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) list else read,
         sheet = if (last == null) null else ({
@@ -127,7 +127,7 @@ internal fun AskPage(state: AppAskState, session: SearchSession, onSource: (Stri
 
 /** The same one for as long as it is about the same thing: a new one makes itself felt. */
 @Composable
-private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () -> Unit): AskAlert? {
+private fun alert(session: SearchSession, onAgain: () -> Unit, onKey: () -> Unit): AskAlert? {
     val last = session.turns.lastOrNull()
     // The newest comes first: a closer look that broke off may have been tried again since.
     val deeper = last?.deeperTrouble
@@ -149,7 +149,7 @@ private fun alert(session: SearchSession, onAgain: () -> Unit, onSettings: () ->
     val focus = LocalFocusManager.current
     val haptic = rememberUiHaptics()
     val act by rememberUpdatedState {
-        if (aboutKey) onSettings()
+        if (aboutKey) onKey()
         else {
             haptic(UiHaptic.Send)
             // The answer needs the room the keyboard takes.

@@ -1,0 +1,159 @@
+package com.gregmking.modemade.search
+
+import android.app.role.RoleManager
+import android.content.Context
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.gregmking.modemade.design.api.AppActionPair
+import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppListRow
+import com.gregmking.modemade.design.api.AppPage
+import com.gregmking.modemade.design.api.AppPages
+import com.gregmking.modemade.design.api.AppRowGroup
+import com.gregmking.modemade.design.api.AppSection
+import com.gregmking.modemade.design.api.AppSettingIcon
+import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppTextField
+import com.gregmking.modemade.design.api.ButtonKind
+import com.gregmking.modemade.design.api.GroupPosition
+import com.gregmking.modemade.design.api.GroupRow
+import com.gregmking.modemade.design.api.LabeledAction
+import com.gregmking.modemade.design.api.Modemade
+import com.gregmking.modemade.design.api.PageMove
+import com.gregmking.modemade.design.api.SettingTone
+import com.gregmking.modemade.design.api.TextRole
+import com.gregmking.modemade.design.api.TextTone
+import com.gregmking.modemade.design.api.UiSymbol
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Each with the one Back leads to. */
+private enum class Place(val up: Place?) { Settings(null), Wishes(Settings), Key(Settings), Licenses(Settings), License(Licenses) }
+
+/** [atKey] opens the page for the key alone. */
+@Composable
+internal fun SettingsPages(app: SearchApp, atKey: Boolean, onNewKey: () -> Unit, onDone: () -> Unit) {
+    val settings = app.settings
+    var place by rememberSaveable { mutableStateOf(if (atKey) Place.Key else Place.Settings) }
+    var license by rememberSaveable { mutableIntStateOf(0) }
+    // Null until they are read. They never go into saved state.
+    var wishes by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(settings) { wishes = withContext(Dispatchers.IO) { settings.wishes } }
+    val up = place.up.takeIf { !atKey }
+    val back = { if (up == null) onDone() else place = up }
+    AppPages(place, { from, to -> if (from.up == to || from.up?.up == to) PageMove.Close else PageMove.Open }, back = up, onBack = back) { shown ->
+        when (shown) {
+            Place.Settings -> SettingsPage(settings, wishes, { place = it }, onDone)
+            Place.Wishes -> WishesPage(settings, wishes, { wishes = it }, back)
+            Place.Key -> ConnectPerplexity(settings, app.perplexity::accepts, onNewKey, back)
+            Place.Licenses -> LicensesPage({ license = it; place = Place.License }, back)
+            Place.License -> LicensePage(license, back)
+        }
+    }
+}
+
+@Composable
+private fun SettingsPage(settings: Settings, wishes: String?, go: (Place) -> Unit, onDone: () -> Unit) = AppPage(stringResource(R.string.settings_title), stringResource(R.string.back), onDone) {
+    val context = LocalContext.current
+    var isAssistant by remember { mutableStateOf(isAssistant(context)) }
+    var hasWidget by remember { mutableStateOf(AskWidget.isPlaced(context)) }
+    var hasTile by remember { mutableStateOf(settings.hasTile) }
+    // Each may have changed elsewhere in the meantime.
+    LifecycleResumeEffect(Unit) {
+        isAssistant = isAssistant(context)
+        hasWidget = AskWidget.isPlaced(context)
+        hasTile = settings.hasTile
+        onPauseOrDispose {}
+    }
+    AppSection(stringResource(R.string.answers))
+    AppRowGroup({ Setting(it, R.string.wishes_title, wishes?.ifEmpty { stringResource(R.string.wishes_none) }.orEmpty(), UiSymbol.Edit, SettingTone.Warm) { go(Place.Wishes) } })
+    AppSection(stringResource(R.string.ways))
+    AppRowGroup(
+        { Setting(it, R.string.power, stringResource(if (isAssistant) R.string.on else R.string.power_about), UiSymbol.Output, SettingTone.Green, R.string.set_up.takeIf { !isAssistant }) { context.openAssistantSetting() } },
+        {
+            val canAdd = remember { AskWidget.canAdd(context) }
+            val about = if (hasWidget) R.string.widget_added else if (canAdd) R.string.widget_about else R.string.widget_by_hand
+            Setting(it, R.string.widget, stringResource(about), UiSymbol.Grid, SettingTone.Cool, R.string.add.takeIf { canAdd && !hasWidget }, if (canAdd && !hasWidget) ({ AskWidget.add(context) }) else null)
+        },
+        {
+            Setting(it, R.string.tile, stringResource(if (hasTile) R.string.tile_added else R.string.tile_about), UiSymbol.List, SettingTone.Neutral, R.string.add.takeIf { !hasTile },
+                if (hasTile) null else ({ AskTile.add(context) { settings.hasTile = true; hasTile = true } }))
+        },
+    )
+    AppSection(stringResource(R.string.privacy))
+    AppRowGroup(
+        { Setting(it, R.string.leaving, stringResource(R.string.leaving_about), UiSymbol.History, SettingTone.Green, onClick = null) },
+        { Setting(it, R.string.perplexity, stringResource(if (settings.hasKey) R.string.connected else R.string.not_connected), UiSymbol.Key, SettingTone.Accent) { go(Place.Key) } },
+        { Setting(it, R.string.licenses, stringResource(R.string.licenses_about), UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } },
+    )
+}
+
+/** With an [act], what can be done about it has a button. Otherwise the whole row leads there, if anywhere. */
+@Composable
+private fun Setting(position: GroupPosition, name: Int, about: String, symbol: UiSymbol, tone: SettingTone, act: Int? = null, onClick: (() -> Unit)?) {
+    val title = stringResource(name)
+    AppListRow(title, subtitle = about, leading = { AppSettingIcon(symbol, tone) }, groupPosition = position, onClick = onClick.takeIf { act == null },
+        trailing = if (act == null || onClick == null) null else ({
+            val label = stringResource(act)
+            AppButton(label, onClick, Modifier.semantics { contentDescription = "$label, $title" }, ButtonKind.Secondary)
+        }))
+}
+
+private fun isAssistant(context: Context) = context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+
+@Composable
+private fun WishesPage(settings: Settings, kept: String?, onSaved: (String) -> Unit, back: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val field = remember(kept) { TextFieldState(kept.orEmpty()) }
+    var isBusy by remember { mutableStateOf(false) }
+    var hasFailed by remember { mutableStateOf(false) }
+    val isLong = field.text.trim().length > LONGEST
+    fun save() {
+        isBusy = true
+        scope.launch {
+            val wishes = field.text.trim().toString()
+            hasFailed = !withContext(Dispatchers.IO) { settings.saveWishes(wishes) }
+            isBusy = false
+            if (hasFailed) return@launch
+            onSaved(wishes)
+            back()
+        }
+    }
+    val save = LabeledAction(stringResource(R.string.save), ::save, enabled = kept != null && !isBusy && !isLong && field.text.trim().toString() != kept)
+    AppPage(stringResource(R.string.wishes_title), stringResource(R.string.back), back, foot = { AppActionPair(save) }) {
+        AppText(stringResource(R.string.wishes_detail), Modifier.padding(horizontal = Modemade.tokens.spacing.textInset), tone = TextTone.Secondary)
+        AppTextField(field, stringResource(R.string.wishes_label), enabled = kept != null && !isBusy, minLines = 4, maxLines = 10, showLabel = false, placeholder = stringResource(R.string.wishes_example),
+            error = if (isLong) stringResource(R.string.wishes_long) else if (hasFailed) stringResource(R.string.wishes_not_kept) else null)
+    }
+}
+
+/** They go along with each question. The message about it has the number too. */
+private const val LONGEST = 1000
+
+@Composable
+private fun LicensesPage(open: (Int) -> Unit, back: () -> Unit) = AppPage(stringResource(R.string.licenses), stringResource(R.string.back), back) {
+    AppRowGroup(*skinLicenses.mapIndexed<Pair<String, *>, GroupRow> { index, (name, _) -> { AppListRow(name, onClick = { open(index) }, groupPosition = it) } }.toTypedArray())
+}
+
+@Composable
+private fun LicensePage(index: Int, back: () -> Unit) {
+    val context = LocalContext.current
+    val (name, read) = skinLicenses[index]
+    AppPage(name, stringResource(R.string.back), back) { AppText(remember(index) { read(context) }, Modifier.padding(horizontal = Modemade.tokens.spacing.textInset), TextRole.Supporting) }
+}

@@ -13,9 +13,13 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Android puts its own result in place of this when it clears the page away.
         setResult(LEFT)
-        val app = application as SearchApp
-        setContent { ModemadeTheme(SelectedSkin) { ConnectPerplexity(app.settings, app.perplexity::accepts, onSaved = { setResult(RESULT_OK) }, onDone = ::finish) } }
+        val atKey = intent.getBooleanExtra(AT_KEY, false)
+        setContent { ModemadeTheme(SelectedSkin) { SettingsPages(application as SearchApp, atKey, onNewKey = { setResult(RESULT_OK) }, onDone = ::finish) } }
     }
 
-    internal companion object { const val LEFT = RESULT_FIRST_USER }
+    internal companion object {
+        const val LEFT = RESULT_FIRST_USER
+        /** Only the page for the key. */
+        const val AT_KEY = "at_key"
+    }
 }

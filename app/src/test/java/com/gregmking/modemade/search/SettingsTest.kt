@@ -1,0 +1,157 @@
+package com.gregmking.modemade.search
+
+import android.app.Activity
+import android.app.role.RoleManager
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.provider.Settings as Phone
+import android.view.View
+import android.widget.FrameLayout
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ActivityScenario
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What can be set, and every way into the panel. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h868dp-420dpi", application = TestApp::class)
+class SettingsTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication() as TestApp
+    private var opened: ActivityScenario<out Activity>? = null
+
+    @Before fun connect() = assertTrue(app.settings.saveKey("key"))
+    @After fun stop() { opened?.close() }
+
+    private fun text(id: Int, vararg with: Any) = app.getString(id, *with)
+    private fun node(id: Int) = rule.onNodeWithText(text(id))
+    private fun keep(name: String) { rule.waitForIdle(); rule.onRoot().captureToImage().asAndroidBitmap().keep(name) }
+    private fun waitFor(isSo: () -> Boolean) = rule.waitUntil(10_000) { rule.waitForIdle(); isSo() }
+    private fun open() { opened = ActivityScenario.launch(SettingsActivity::class.java); rule.waitForIdle() }
+
+    private fun look(name: String) {
+        app.settings.saveWishes("Keep it short. Use metric.")
+        shadowOf(AppWidgetManager.getInstance(app)).setRequestPinAppWidgetSupported(true)
+        open()
+        waitFor { rule.onAllNodesWithTextCount("Keep it short. Use metric.") == 1 }
+        node(R.string.connected).assertExists()
+        rule.onNodeWithContentDescription("${text(R.string.add)}, ${text(R.string.widget)}").assertExists()
+        keep("settings-$name")
+        node(R.string.wishes_title).performClick()
+        rule.waitForIdle()
+        keep("instructions-$name")
+    }
+    @Test fun `the settings, in light`() = look("light")
+    @Test @Config(qualifiers = "+night") fun `the settings, in the dark`() = look("dark")
+
+    @Test fun `instructions are kept, encrypted, and can be taken back`() {
+        open()
+        node(R.string.wishes_title).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.save)) == 1 }
+        node(R.string.save).assertIsNotEnabled()
+        val field = rule.onNode(hasSetTextAction())
+        field.performTextInput("x".repeat(1001))
+        node(R.string.save).assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.wishes_long), substring = true).assertExists()
+        field.performTextReplacement("Answer in Dutch")
+        node(R.string.save).assertIsEnabled().performClick()
+        waitFor { app.settings.wishes == "Answer in Dutch" && rule.onAllNodesWithTextCount("Answer in Dutch") == 1 }
+        node(R.string.privacy).assertExists()
+        assertFalse("Dutch" in app.getSharedPreferences("search", 0).all.values.joinToString())
+        node(R.string.wishes_title).performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement(" ")
+        node(R.string.save).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.wishes_none)) == 1 }
+        assertEquals("", app.settings.wishes)
+    }
+
+    @Test fun `the power button says On only for the phone's assistant`() {
+        open()
+        rule.onNodeWithContentDescription("${text(R.string.set_up)}, ${text(R.string.power)}").performClick()
+        assertEquals(Phone.ACTION_VOICE_INPUT_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        node(R.string.on).assertDoesNotExist()
+        shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_ASSISTANT)
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        node(R.string.on).assertExists()
+    }
+
+    @Test fun `a tile that is there needs no adding`() {
+        val tile = Robolectric.buildService(AskTile::class.java).create().get()
+        tile.onTileAdded()
+        open()
+        node(R.string.tile_added).assertExists()
+        tile.onTileRemoved()
+        assertFalse(app.settings.hasTile)
+    }
+
+    @Test fun `every license opens and leads back`() {
+        open()
+        node(R.string.licenses).performScrollTo().performClick()
+        rule.waitForIdle()
+        for ((name, _) in skinLicenses) {
+            rule.onNodeWithText(name).performClick()
+            rule.waitForIdle()
+            opened!!.onActivity { (it as SettingsActivity).onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+        }
+        opened!!.onActivity { (it as SettingsActivity).onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        node(R.string.privacy).assertExists()
+    }
+
+    @Test fun `the assistant key opens the panel`() {
+        val found = app.packageManager.resolveActivity(Intent(Intent.ACTION_ASSIST).setPackage(app.packageName), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        assertNotNull(found)
+        assertEquals(SearchActivity::class.java.name, found!!.activityInfo.name)
+    }
+
+    @Test fun `the widget opens the panel`() {
+        val widget = AskWidget.views(app).apply(app, FrameLayout(app))
+        widget.findViewById<View>(R.id.ask).performClick()
+        assertEquals(SearchActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+        val density = app.resources.displayMetrics.density
+        val (wide, high) = (350 * density).toInt() to (90 * density).toInt()
+        widget.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
+        widget.layout(0, 0, wide, high)
+        createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget")
+    }
+
+    /** Robolectric can't open anything from a tile on a newer Android. */
+    @Test @Config(sdk = [33]) fun `the tile opens the panel, on a locked phone once it is unlocked`() {
+        val tile = Robolectric.buildService(AskTile::class.java).create().get()
+        shadowOf(tile).setLocked(true)
+        tile.onClick()
+        assertEquals(SearchActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTextCount(words: String) = onAllNodes(androidx.compose.ui.test.hasText(words)).fetchSemanticsNodes().size
+}

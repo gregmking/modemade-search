@@ -1,5 +1,7 @@
 package com.gregmking.modemade.search
 
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,14 +22,14 @@ class SearchActivity : ComponentActivity() {
         ready = app.settings.hasKey
         if (it.resultCode == RESULT_OK) app.session.keyChanged()
         // Tapping the app's icon clears the page away, which isn't leaving it: whoever does that has just copied a key.
-        if (!ready) if (it.resultCode == RESULT_CANCELED) openSettings() else leave()
+        if (!ready) if (it.resultCode == RESULT_CANCELED) openSettings(atKey = true) else leave()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         ready = app.settings.hasKey
-        if (!ready && savedInstanceState == null) openSettings()
+        if (!ready && savedInstanceState == null) openSettings(atKey = true)
         setContent {
             ModemadeTheme(SelectedSkin) {
                 if (ready) key(app.ask) { AskPage(app.ask, app.session, ::openSource, ::openSettings, ::leave) }
@@ -48,7 +50,14 @@ class SearchActivity : ComponentActivity() {
         finishAndRemoveTask()
     }
 
-    internal fun openSettings() {
-        settings.launch(Intent(this, SettingsActivity::class.java))
+    internal fun openSettings(atKey: Boolean) {
+        settings.launch(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, atKey))
+    }
+
+    internal companion object {
+        /** As from the home screen: it comes back if it is still there. */
+        fun intent(context: Context) = Intent(context, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        fun pending(context: Context): PendingIntent = PendingIntent.getActivity(context, 0, intent(context), PendingIntent.FLAG_IMMUTABLE)
     }
 }

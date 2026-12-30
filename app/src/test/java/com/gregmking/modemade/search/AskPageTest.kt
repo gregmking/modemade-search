@@ -118,6 +118,15 @@ class AskPageTest {
     @Test fun `a question gets its answer, in light`() = wholeWay("light")
     @Test @Config(qualifiers = "+night") fun `a question gets its answer, in the dark`() = wholeWay("dark")
 
+    @Test fun `someone's own instructions go along`() {
+        app.settings.saveWishes("Answer in Dutch")
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        assertTrue("Answer in Dutch" in app.server.takeRequest().body!!.utf8())
+    }
+
     @Test fun `offline, the question goes back to the field and can be sent again`() {
         open()
         app.server.enqueue(MockResponse.Builder().onRequestStart(SocketEffect.CloseSocket()).build())
@@ -152,7 +161,7 @@ class AskPageTest {
         waitForAnswer()
         app.settings.removeKey()
         opened!!.onActivity {
-            (it as SearchActivity).openSettings()
+            (it as SearchActivity).openSettings(atKey = true)
             shadowOf(it).receiveResult(shadowOf(it).nextStartedActivityForResult.intent, SettingsActivity.LEFT, Intent())
             assertTrue(it.isFinishing)
         }
@@ -266,7 +275,7 @@ class AskPageTest {
     }
 
     private fun setUp(look: String) {
-        opened = ActivityScenario.launch(SettingsActivity::class.java)
+        opened = ActivityScenario.launch(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, true))
         node(R.string.go_on).assertIsNotEnabled()
         keep("connect-$look")
         answers("""{"error":{"type":"invalid_api_key"}}""", 401)
@@ -286,7 +295,7 @@ class AskPageTest {
 
     @Test fun `a key can be taken away`() {
         app.settings.saveKey("key")
-        opened = ActivityScenario.launch(SettingsActivity::class.java)
+        opened = ActivityScenario.launch(Intent(app, SettingsActivity::class.java).putExtra(SettingsActivity.AT_KEY, true))
         node(R.string.key_remove).performClick()
         rule.waitForIdle()
         assertFalse(app.settings.hasKey)
