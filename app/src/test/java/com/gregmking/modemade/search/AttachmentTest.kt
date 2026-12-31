@@ -285,6 +285,24 @@ class AttachmentTest {
         assertEquals(0, offers())
     }
 
+    @Test fun `where Android keeps the screen to itself, the menu says how to change that`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        rule.runOnUiThread { app.screen.expect(isOff = true); app.screen.came(null) }
+        rule.waitForIdle()
+        assertEquals(0, offers())
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.your_screen)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.unseen)).assertIsDisplayed()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("unseen")
+        rule.onNodeWithText(text(R.string.open_settings)).performClick()
+        rule.waitForIdle()
+        assertEquals(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        assertFalse(app.screen.isMissed)
+    }
+
     @Test fun `looking for a photo isn't leaving`() {
         app.connect()
         opened = ActivityScenario.launch(SearchActivity::class.java)

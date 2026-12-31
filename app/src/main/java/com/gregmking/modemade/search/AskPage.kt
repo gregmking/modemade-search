@@ -169,13 +169,13 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); screen.forget(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = (unfit(attachments) ?: deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        alert = (unfit(attachments) ?: unseen(screen) ?: deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
         attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
         offer = if (picture == null) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
         adding = AskAdding(stringResource(R.string.add_something), listOfNotNull(
             AskAddition(stringResource(R.string.photos), UiSymbol.Photo) { onAdd(Kind.Photo) },
             AskAddition(stringResource(R.string.files), UiSymbol.File) { onAdd(Kind.Pdf) },
-            if (picture == null) null else AskAddition(stringResource(R.string.your_screen), UiSymbol.Screen, addScreen),
+            if (picture == null && !screen.isOff) null else AskAddition(stringResource(R.string.your_screen), UiSymbol.Screen, if (screen.isOff) ({ screen.isMissed = true }) else addScreen),
         )),
         talk = LabeledAction(stringResource(R.string.talk), ::talk),
         listening = if (!listening.isActive) null else AskListening(
@@ -211,6 +211,15 @@ private fun unfit(attachments: Attachments): AskAlert? {
     }
     val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(R.string.ok), attachments::forgetTrouble))
     return remember(attachments.trouble) { words }
+}
+
+/** Why there is no picture of the screen. */
+@Composable
+private fun unseen(screen: Screen): AskAlert? {
+    if (!screen.isMissed) return null
+    val context = LocalContext.current
+    val words = AskAlert(stringResource(R.string.unseen), stringResource(R.string.unseen_detail), LabeledAction(stringResource(R.string.open_settings), { screen.isMissed = false; context.openAssistantSetting() }))
+    return remember { words }
 }
 
 /** Why nobody is listening. */
