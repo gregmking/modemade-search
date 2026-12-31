@@ -235,6 +235,43 @@ class AskPageTest {
         assertEquals(3, JSONObject(app.server.takeRequest().body!!.utf8()).getJSONArray("input").length())
     }
 
+    /** Ten pages came back from the search. */
+    private fun plainly(words: String) = recorded("first").lineSequence().filterNot { "output_text" in it || "content_part" in it }.joinToString("\n")
+        .replaceFirst("event: response.completed", "event: response.output_text.delta\ndata: {\"type\": \"response.output_text.delta\", \"delta\": \"$words\"}\n\nevent: response.completed")
+    private val photo = Attachment("Photo", Kind.Photo, byteArrayOf(1, 2))
+    private fun askAbout(words: String, attachments: List<Attachment>) {
+        answers(plainly(words))
+        rule.runOnUiThread { app.session.ask("What does it say?", attachments) { false } }
+        until { app.session.turns.isNotEmpty() && !app.session.isWorking }
+        rule.waitForIdle()
+        assertEquals(10, app.session.turns.last().first.sources.size)
+    }
+
+    @Test fun `an answer from a photo shows no pages it does not cite, nor does a follow-up`() {
+        open()
+        askAbout("It says DOCK 47.", listOf(photo))
+        rule.onNodeWithText("It says DOCK 47.").assertExists()
+        rule.onNodeWithText(sites(10)).assertDoesNotExist()
+        node(R.string.no_sources).assertDoesNotExist()
+        keep("photo-answer")
+        askAbout("White on blue.", emptyList())
+        rule.onNodeWithText("White on blue.").assertExists()
+        rule.onNodeWithText(sites(10)).assertDoesNotExist()
+        node(R.string.no_sources).assertDoesNotExist()
+    }
+
+    @Test fun `an answer about a photo that cites a page shows them all`() {
+        open()
+        askAbout("It says DOCK 47.\\n\\nThat is a pier. [web:1]", listOf(photo))
+        rule.onNodeWithText(sites(10)).assertExists()
+    }
+
+    @Test fun `without a photo, pages show even when none is cited`() {
+        open()
+        askAbout("It says DOCK 47.", emptyList())
+        rule.onNodeWithText(sites(10)).assertExists()
+    }
+
     @Test fun `copied text is marked as private`() {
         open()
         answers()
