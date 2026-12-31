@@ -60,7 +60,7 @@ Every provider hands over text with marks such as `[web:1]`, and fails with a `R
 
 It uses the [agent API](https://docs.perplexity.ai/docs/agent-api/effort). The first answer uses the effort `fast`, and Look deeper uses `medium`. Measured on 2026-12-30 with 20 questions each: 1.3 and 5.9 seconds for a typical one, 3.0 and 15.7 for the slowest. Our instructions replace Perplexity's own, so `Prompt` has to say everything, including how to cite.
 
-Photos and PDFs go along as `input_image` and `input_file`. Both efforts run on an OpenAI model, which takes them according to [Perplexity](https://docs.perplexity.ai/docs/agent-api/working-with-files). That hasn't been tried with a real key yet.
+Photos go along as `input_image`. A PDF goes along as one picture per page, drawn on the phone each time it is sent. Perplexity [documents](https://docs.perplexity.ai/docs/agent-api/working-with-files) `input_file` for PDFs, but on 2026-12-30 it accepted three such questions and then ended each with `response.failed` and `invalid_request`. Pictures of the pages were answered correctly the same day. `fast` tends to search even where a photo or PDF holds the answer, whatever the instructions say. An answer that then cites nothing shows no sites.
 
 `store: false` only keeps an answer from being fetched again. It doesn't make Perplexity forget it, so the app never says that it does.
 

@@ -53,6 +53,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 ## Add screen
 
+- [ ] With “Use screen and app data” off in Android’s assistant settings, the + menu still has Your screen, and says how to turn it on
 - [ ] Hold the power button over a web page: Add screen appears, and the picture shows the page without the panel
 - [ ] Add it, ask about it, and take it off and add it again from the +
 - [ ] Over a bank app, on the lock screen, and with the panel already open there is nothing to add, or only a black picture

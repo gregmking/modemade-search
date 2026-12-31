@@ -64,7 +64,7 @@ internal class AttachmentReader(private val context: Context, private val pages:
         val name = nameOf(from)
         val type = files.getType(from)?.lowercase().orEmpty()
         when {
-            type.startsWith("image/") -> photo(name ?: context.getString(R.string.photo), ImageDecoder.decodeBitmap(ImageDecoder.createSource(files, from)) { decoder, info, _ ->
+            type.startsWith("image/") -> photo(name?.takeUnless(::isNumber) ?: context.getString(R.string.photo), ImageDecoder.decodeBitmap(ImageDecoder.createSource(files, from)) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val long = maxOf(info.size.width, info.size.height)
                 if (long > LONGEST) decoder.setTargetSize((info.size.width * LONGEST / long).coerceAtLeast(1), (info.size.height * LONGEST / long).coerceAtLeast(1))
@@ -96,6 +96,9 @@ internal class AttachmentReader(private val context: Context, private val pages:
     } catch (_: OutOfMemoryError) {
         throw NotFit(Unfit.Size)
     }
+
+    /** Android's photo picker calls a photo something like 43.jpg. */
+    private fun isNumber(name: String) = name.substringBeforeLast('.').all { it.isDigit() }
 
     private val String.isUnknown get() = isEmpty() || this == "application/octet-stream"
 
@@ -162,28 +165,39 @@ private fun Bitmap.small(): Bitmap {
 }
 
 /** Android only reads a PDF from a file, so it gets one that is only in memory. */
-private fun pagesOf(data: ByteArray): Pages {
+private fun <T> open(data: ByteArray, read: (PdfRenderer) -> T): T {
     val file = try { Os.memfd_create("pdf", 0) } catch (e: ErrnoException) { throw IOException(e) }
     try {
         val all = ByteBuffer.wrap(data)
         while (all.hasRemaining()) Os.write(file, all)
-        ParcelFileDescriptor.dup(file).use { copy ->
-            PdfRenderer(copy).use { pdf ->
-                if (pdf.pageCount == 0) throw IOException()
-                val first = pdf.openPage(0).use { page ->
-                    val width = 160
-                    createBitmap(width, (width * page.height / page.width.coerceAtLeast(1)).coerceIn(1, 4 * width)).also {
-                        it.eraseColor(Color.WHITE)
-                        page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    }
-                }
-                return Pages(pdf.pageCount, first)
-            }
-        }
+        return ParcelFileDescriptor.dup(file).use { copy -> PdfRenderer(copy).use(read) }
     } catch (e: ErrnoException) {
         throw IOException(e)
     } finally {
         Os.close(file)
+    }
+}
+
+/** On paper. [width] and [height] are at least 1. */
+private fun PdfRenderer.Page.draw(width: Int, height: Int) = createBitmap(width, height).also {
+    it.eraseColor(Color.WHITE)
+    render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+}
+
+private fun pagesOf(data: ByteArray): Pages = open(data) { pdf ->
+    if (pdf.pageCount == 0) throw IOException()
+    val width = 160
+    Pages(pdf.pageCount, pdf.openPage(0).use { it.draw(width, (width * it.height / it.width.coerceAtLeast(1)).coerceIn(1, 4 * width)) })
+}
+
+/** Every page of a PDF as a JPEG, for a provider that only looks at pictures. Slow. */
+internal fun picturesOf(data: ByteArray): List<ByteArray> = open(data) { pdf ->
+    List(pdf.pageCount) { i ->
+        pdf.openPage(i).use { page ->
+            val scale = AttachmentReader.LONGEST.toFloat() / maxOf(page.width, page.height, 1)
+            val picture = page.draw((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1))
+            ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray().also { picture.recycle() }
+        }
     }
 }
 

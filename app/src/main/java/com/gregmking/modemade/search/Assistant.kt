@@ -37,7 +37,7 @@ internal class AssistantSession(context: Context) : VoiceInteractionSession(cont
         app.leaving.check()
         // Of a locked phone there is nothing to ask about, and over the panel it would be a picture of the panel.
         val isUseful = !app.leaving.isInSight && !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (isUseful) app.screen.expect()
+        if (isUseful) app.screen.expect(isOff = userDisabledShowContext and SHOW_WITH_SCREENSHOT != 0)
         startAssistantActivity(Intent(SearchActivity.intent(context)).setAction(Intent.ACTION_ASSIST))
     }
 
@@ -58,9 +58,15 @@ internal class Screen {
     var picture by mutableStateOf<Bitmap?>(null)
         private set
     private var isExpected = false
+    /** Android's switch for it is off, so none will come. */
+    var isOff by mutableStateOf(false)
+        private set
+    /** Someone wanted one all the same, and should know why there is none. */
+    var isMissed by mutableStateOf(false)
 
-    fun expect() {
-        picture = null
+    fun expect(isOff: Boolean = false) {
+        forget()
+        this.isOff = isOff
         isExpected = true
     }
 
@@ -73,5 +79,7 @@ internal class Screen {
     fun forget() {
         picture = null
         isExpected = false
+        isOff = false
+        isMissed = false
     }
 }

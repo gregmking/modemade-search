@@ -14,7 +14,7 @@ If you talk instead of typing, the speech recognition built into your phone writ
 
 If you have Modemade Voice with its own Gemini key, you can turn on **Use Modemade Voice** in Settings. Search then sends what the microphone hears to that app on your phone, which passes it on to Google with your key and keeps none of it. Search checks that it is the real one, and never sees the key. If Voice can't be reached, your phone's own speech recognition takes over.
 
-You can add photos, PDFs and text files to a question, or share them to Search from another app. Search only sees what you pick or share. Photos are made smaller, and what their file says about where and when they were taken is left out. A PDF or text file is sent as it is. They go to the company that answers, together with the question and with each follow-up, are kept only in memory, and are erased with the answer.
+You can add photos, PDFs and text files to a question, or share them to Search from another app. Search only sees what you pick or share. Photos are made smaller, and what their file says about where and when they were taken is left out. A PDF or text file is sent as it is, except that Perplexity gets pictures of a PDF’s pages. They go to the company that answers, together with the question and with each follow-up, are kept only in memory, and are erased with the answer.
 
 If you tap Listen, the text-to-speech voice set up on your phone reads the answer aloud. Search picks one that works without the internet where your phone has one for that language. Otherwise that voice may send the answer to the company that makes it. Search works out the language on the phone. Reading stops when you tap Stop, leave, talk or ask something else.
 
