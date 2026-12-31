@@ -85,7 +85,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 ## Ways to start
 
 - [ ] Set up, under Hold the power button, opens Android's own setting, and the row says On afterwards
-- [ ] After an update from 0.1.0 with Search as the assistant, the power button still opens it, and Add screen appears. If not, choose Search as the assistant again
+- [ ] After an update from 0.1.0 with Search as the assistant, the power button still opens it, and Add screen appears. If not, restart the phone, or choose Search as the assistant again
 - [ ] Holding the power button opens the panel over an app, over the home screen, and on a locked phone once it is unlocked
 - [ ] Add places the widget, which looks right in light and dark, at every width, and on a colorful wallpaper
 - [ ] Add places the tile, which opens the panel, also from the lock screen
