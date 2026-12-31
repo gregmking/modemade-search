@@ -48,6 +48,11 @@ internal class Settings(context: Context, private val vault: Vault) {
         get() = prefs.getBoolean("listens", false)
         set(value) = prefs.edit().putBoolean("listens", value).apply()
 
+    /** Modemade Voice writes down what is said, in place of the phone's own recognizer, for as long as it can. */
+    var usesVoice: Boolean
+        get() = prefs.getBoolean("voice", false)
+        set(value) = prefs.edit().putBoolean("voice", value).apply()
+
     /** Ways that turned out not to work with this phone's recognizer. An update of the phone may change that. */
     var deafWays: Set<Way>
         get() = if (prefs.getString(DEAF_ON, null) != Build.FINGERPRINT) emptySet() else prefs.getStringSet(DEAF, null).orEmpty().mapNotNull { name -> Way.entries.find { it.name == name } }.toSet()

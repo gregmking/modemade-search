@@ -39,6 +39,8 @@ open class SearchApp : Application() {
     internal val screen = Screen()
     internal open val voice: Reader by lazy { PhoneReader(this) }
     internal val speaking by lazy { Speaking(MainScope(), voice, ::languageOf) }
+    /** Whether Modemade Voice could write down what is said. */
+    internal open val hasVoiceApp get() = voiceApp() != null
     internal open val ears: Ears by lazy { PhoneEars(this) }
     internal val listening by lazy { Listening(ears, settings) }
     internal var ask by mutableStateOf(AppAskState())

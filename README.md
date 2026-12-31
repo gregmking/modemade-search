@@ -25,6 +25,7 @@ Every release comes in two versions with the same features. One follows Google's
 - Add photos, PDFs and text files, or share them from another app
 - Ask about what's on your screen: hold the power button and tap Add screen
 - Talk instead of typing, and take your time: a pause never sends anything
+- Let [Modemade Voice](https://github.com/gregmking/modemade-voice) write down what you say, if you use it
 - Listen to an answer instead of reading it
 - Look deeper when the first answer isn't enough
 - Ask follow-up questions

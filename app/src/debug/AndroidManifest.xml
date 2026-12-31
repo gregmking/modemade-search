@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.gregmking.modemade.voice.material.debug" />
+        <package android:name="com.gregmking.modemade.voice.nothing.debug" />
+    </queries>
+</manifest>

@@ -30,6 +30,8 @@ internal interface Ears {
     val isAllowed: Boolean
     /** Null if this phone has none. The one [onDevice] sends nothing anywhere. */
     fun recognizer(onDevice: Boolean): Recognizer?
+    /** Modemade Voice, while it is there and ready. */
+    fun voice(): Recognizer?
     /** Already on. Null if it can't be. Both callbacks come on another thread. */
     fun microphone(onSound: (pcm: ByteArray, loudness: Float) -> Unit, onLost: () -> Unit): AutoCloseable?
     fun pipe(): Pipe
@@ -47,6 +49,12 @@ internal class PhoneEars(private val context: Context) : Ears {
         else if (SpeechRecognizer.isRecognitionAvailable(context)) PhoneRecognizer(SpeechRecognizer.createSpeechRecognizer(context)) else null
     } catch (_: RuntimeException) {
         // Some phones say they have one and don't.
+        null
+    }
+
+    override fun voice(): Recognizer? = try {
+        context.voiceApp()?.let { PhoneRecognizer(SpeechRecognizer.createSpeechRecognizer(context, it)) }
+    } catch (_: RuntimeException) {
         null
     }
 

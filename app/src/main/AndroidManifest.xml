@@ -12,6 +12,8 @@
 
     <!-- To find what writes down speech on this phone. -->
     <queries>
+        <!-- It can write down what is said, for whoever wants that. -->
+        <package android:name="com.gregmking.modemade.voice" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

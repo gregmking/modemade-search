@@ -54,6 +54,8 @@
     <string name="deaf_busy">The microphone is in use</string>
     <string name="deaf_busy_detail">A call or another app has it. Try again when that’s done.</string>
     <string name="deaf_offline_detail">This phone needs the internet to write down what you say. You can still type.</string>
+    <string name="deaf_voice">Modemade Voice stopped writing</string>
+    <string name="deaf_voice_detail">Some words may be missing. Try again, or turn it off in Settings.</string>
     <string name="deaf_failed">This phone isn’t writing down speech</string>
     <string name="deaf_failed_detail">Its speech recognition didn’t answer. You can still type.</string>
     <string name="open_settings">Open settings</string>
@@ -143,6 +145,9 @@
     <string name="power_type_about">Type first. Tap the mic to talk.</string>
     <string name="power_listen">Start listening</string>
     <string name="power_listen_about">Talk right away. Nothing is sent until you tap Search.</string>
+    <string name="talking">Talking</string>
+    <string name="voice">Use Modemade Voice</string>
+    <string name="voice_about">Writes down what you say, with your Gemini key</string>
     <string name="widget">Home screen widget</string>
     <string name="widget_about">Ask without opening the app</string>
     <string name="widget_added">On your home screen</string>

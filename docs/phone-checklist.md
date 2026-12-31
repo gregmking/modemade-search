@@ -36,6 +36,13 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 - [ ] Leave while it listens: Android's microphone dot goes away
 - [ ] Note which phones start again after a pause, if you can hear or see it
 
+## Modemade Voice
+
+- [ ] With Voice installed and connected to Gemini, Settings has Use Modemade Voice. Without Voice, or without its key, it doesn't
+- [ ] Turned on, a question with long pauses comes out as clean as a dictation
+- [ ] With Voice's key replaced by a wrong one, the phone's own recognition takes over and no word is missing
+- [ ] In airplane mode, or if the connection drops halfway, it says so and the words stay
+
 ## Photos and files
 
 - [ ] Add a photo, a PDF and a text file with the +. The keyboard stays while the menu is open

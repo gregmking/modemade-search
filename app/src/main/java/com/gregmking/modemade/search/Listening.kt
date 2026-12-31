@@ -19,13 +19,14 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** Why nobody is listening. */
-enum class Deaf { NotAllowed, Busy, Offline, Failed }
+enum class Deaf { NotAllowed, Busy, Offline, Failed, Voice }
 
 /**
  * The ways to have a phone's recognizer listen, best first. A recognizer that takes sound gets it from the one
- * microphone Search keeps open, so nothing is missed when it has to start again. Not every one does.
+ * microphone Search keeps open, so nothing is missed when it has to start again. Not every one does. [Voice] is another
+ * app, and only for whoever turned it on.
  */
-internal enum class Way(val onDevice: Boolean, val takesSound: Boolean) { Private(true, true), PrivateItself(true, false), Standard(false, true), StandardItself(false, false) }
+internal enum class Way(val onDevice: Boolean, val takesSound: Boolean) { Voice(false, true), Private(true, true), PrivateItself(true, false), Standard(false, true), StandardItself(false, false) }
 
 /**
  * Writes down what someone says, until they say they are done. A pause never ends it and never sends anything: when the
@@ -49,7 +50,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         private set
 
     private val main = Handler(Looper.getMainLooper())
-    private val giveUp = Runnable(::finished)
+    private val giveUp = Runnable { if (way == Way.Voice && said.isEmpty() && saying.isEmpty()) fail(Deaf.Voice) else finished() }
     private val nobody = Runnable { end(LAST_WORDS) }
     private val opening = Runnable { open() }
 
@@ -67,6 +68,8 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
     /** What no recognizer has taken yet. */
     private val sound = LinkedBlockingDeque<ByteArray>()
     private var way = Way.Private
+    /** Something louder than the room was heard since it started. */
+    private var hasSound = false
     private var recognizer: Recognizer? = null
     private var session: Session? = null
     private var feeder: Thread? = null
@@ -86,6 +89,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         failures = 0
         shrugs = 0
         loudest = 0f
+        hasSound = false
         heard()
         sound.clear()
         isActive = true
@@ -106,8 +110,10 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         microphone = null
         main.removeCallbacks(nobody)
         // Whoever stopped talking a while ago has nothing more to wait for.
-        if (SystemClock.uptimeMillis() - lastHeard > QUIET) return finished()
-        main.postDelayed(giveUp, patience)
+        // Voice goes over all of it once more, though.
+        val isVoice = way == Way.Voice && hasSound
+        if (!isVoice && SystemClock.uptimeMillis() - lastHeard > QUIET) return finished()
+        main.postDelayed(giveUp, if (isVoice) maxOf(patience, VOICE) else patience)
         if (session != null) session?.finish() else {
             main.removeCallbacks(opening)
             open()
@@ -162,7 +168,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         if (!isEnding) main.postDelayed(nobody, NOBODY)
     }
 
-    private fun isUsable(way: Way) = way !in settings.deafWays
+    private fun isUsable(way: Way) = if (way == Way.Voice) settings.usesVoice else way !in settings.deafWays
 
     /** The next best way, if there is one. */
     private fun next(onDevice: Boolean = true) {
@@ -180,7 +186,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             microphone?.close()
             microphone = null
         }
-        val recognizer = recognizer ?: ears.recognizer(way.onDevice)?.also { recognizer = it } ?: return next()
+        val recognizer = recognizer ?: (if (way == Way.Voice) ears.voice() else ears.recognizer(way.onDevice))?.also { recognizer = it } ?: return next()
         val session = Session(way)
         this.session = session
         session.start(recognizer)
@@ -209,11 +215,15 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
     private fun show(loudness: Float) {
         loudest = maxOf(loudest * 0.995f, loudness, SOFT_SPEECH)
         level = ((loudness / loudest - 0.12f) / 0.6f).coerceIn(0f, 1f)
-        if (loudness > SOFT_SPEECH && level > 0.5f) lastHeard = SystemClock.uptimeMillis()
+        if (loudness > SOFT_SPEECH && level > 0.5f) {
+            lastHeard = SystemClock.uptimeMillis()
+            hasSound = true
+        }
     }
 
     /** This recognizer pays no attention to what it is given. It can still listen by itself. */
     private fun deaf() {
+        if (way == Way.Voice) return session?.voiceLost() ?: next()
         settings.deafWays += way
         settle(saying)
         sound.clear()
@@ -242,7 +252,9 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         @Volatile private var isLast = false
         @Volatile private var taken = 0
         private var mine: Thread? = null
-        private var hasWords = false
+        @Volatile private var hasWords = false
+        /** What Voice took before it wrote a word. */
+        private val given = ArrayDeque<ByteArray>()
         private val began = SystemClock.uptimeMillis()
         private val isCurrent get() = session === this
 
@@ -272,6 +284,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
                     val left = ByteBuffer.wrap(pcm)
                     while (left.hasRemaining()) it.write(left)
                     taken += pcm.size
+                    if (way == Way.Voice && !hasWords) keep(pcm)
                     pcm = null
                 }
             } catch (_: IOException) {
@@ -281,6 +294,11 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             }
             // For the next one.
             pcm?.let(sound::addFirst)
+        }
+
+        private fun keep(pcm: ByteArray) = synchronized(given) {
+            given.addLast(pcm)
+            if (given.size > BEHIND) given.removeFirst()
         }
 
         fun finish() {
@@ -312,6 +330,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             if (words != saying) heard()
             saying = words
             hasWords = true
+            synchronized(given) { given.clear() }
             shrugs = 0
             show()
         }
@@ -348,6 +367,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         override fun onError(error: Int) {
             if (!isCurrent) return
             settle(saying)
+            if (way == Way.Voice) return voiceLost()
             when (error) {
                 // A pause.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> over()
@@ -357,6 +377,16 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
                     again(failures * 200L)
                 } else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) fail(Deaf.Offline) else next()
             }
+        }
+
+        /** Before there is a word, the phone's own recognizer can take over with the same sound. Afterwards only someone who knows what is missing can go on. */
+        fun voiceLost() {
+            if (hasWords || isEnding) return fail(Deaf.Voice)
+            close()
+            // It lets go at once, and then nobody else has the sound.
+            mine?.join(500)
+            synchronized(given) { given.asReversed().forEach(sound::addFirst) }
+            next()
         }
 
         override fun onBeginningOfSpeech() = Unit
@@ -369,6 +399,8 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         /** How long to wait for the last words before sending them, or before handing them over to be edited. */
         const val BEFORE_SENDING = 3000L
         const val LAST_WORDS = 1000L
+        /** Its last words are its best, and take longer. */
+        private const val VOICE = 6000L
         /** Nobody is there any more. */
         private const val NOBODY = 2 * 60_000L
         private const val QUIET = 2000L
