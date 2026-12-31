@@ -11,7 +11,7 @@ Modemade Search replaces the prototype Mayfly. It was written from scratch and s
 | Copy | Copy and Share |
 | Your own instructions | The same, encrypted |
 | Kept for 2 minutes after opening a source | Kept for 2 minutes however you leave, and for up to 10 after opening a source |
-| Power button, tile and widget | The same. The power button works without a voice service |
+| Power button, tile and widget | The same |
 | Widget on the lock screen | Home screen only |
 | Android 12 | Android 13 or newer |
 
@@ -19,5 +19,8 @@ Modemade Search replaces the prototype Mayfly. It was written from scratch and s
 | --- | --- |
 | Pixel and Nothing designs | Every page, the widget and the icon |
 | Claude or Perplexity, chosen when Search first opens | First launch and Settings |
+| Talking instead of typing, with Modemade Voice if you use it | The panel and Settings |
+| Photos, PDFs, text files and what is on the screen | The panel, and the share menu |
+| Answers read aloud | The panel |
 | A search that finishes after you leave | The panel |
 | What went wrong, and a way to try again | The panel |
