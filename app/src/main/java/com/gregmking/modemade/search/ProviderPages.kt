@@ -49,7 +49,7 @@ internal fun ProvidersPage(app: SearchApp, onChosen: () -> Unit, onKey: (Provide
         onChosen()
     }
     AppPage(stringResource(R.string.provider), stringResource(R.string.back), back) {
-        Detail(if (app.session.turns.isEmpty()) R.string.provider_detail else R.string.provider_detail_open)
+        if (app.session.turns.isNotEmpty()) Detail(R.string.provider_detail)
         Rows(app.providers) { provider ->
             { AppOptionRow(provider.name, stringResource(if (app.settings.hasKey(provider)) R.string.connected else R.string.not_connected), chosen == provider, { choose(provider) }, it) }
         }

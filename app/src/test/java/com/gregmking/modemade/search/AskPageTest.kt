@@ -477,7 +477,7 @@ class AskPageTest {
         repeat(2) { answers("", 429) }
         node(R.string.try_again).performClick()
         waitFor(text(R.string.not_deeper))
-        node(R.string.not_deeper_busy).assertExists()
+        node(R.string.busy_detail).assertExists()
         assertTrue(turn.closer!!.blocks.isNotEmpty())
     }
 
