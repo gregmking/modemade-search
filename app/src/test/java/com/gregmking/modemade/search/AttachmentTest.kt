@@ -107,8 +107,9 @@ class AttachmentTest {
     private fun names() = app.attachments.list.map { it.name }
 
     @Test fun `a photo is made small enough, and comes without what its file said about it`() {
-        read(other.put("IMG_1.png", "image/png", photo(4000, 1000)))
+        read(other.put("43.png", "image/png", photo(4000, 1000)))
         val sent = app.attachments.list.single()
+        assertEquals(text(R.string.photo), sent.name)
         assertEquals(Kind.Photo, sent.kind)
         val picture = BitmapFactory.decodeByteArray(sent.data, 0, sent.data.size)
         assertEquals(1568 to 392, picture.width to picture.height)
