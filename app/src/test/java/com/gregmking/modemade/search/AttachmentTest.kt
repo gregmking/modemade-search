@@ -262,6 +262,7 @@ class AttachmentTest {
     private fun openMenu() {
         rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
         rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.photos)).assertIsDisplayed()
     }
     /** How often the menu has the screen in it. */
     private fun offers(): Int {
@@ -284,6 +285,8 @@ class AttachmentTest {
         until { names().isNotEmpty() }
         rule.waitForIdle()
         rule.onRoot().captureToImage().asAndroidBitmap().keep("screen")
+        // Only what was added is called that now: the menu no longer has it.
+        assertEquals(1, offers())
         // Taken off, it can be added again.
         rule.onNodeWithContentDescription(text(R.string.remove, text(R.string.your_screen)), useUnmergedTree = true).performClick()
         rule.waitForIdle()
