@@ -54,7 +54,8 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 ## Add screen
 
 - [ ] With “Use screen and app data” off in Android’s assistant settings, the + menu still has Your screen, and says how to turn it on
-- [ ] Hold the power button over a web page: Add screen appears, and the picture shows the page without the panel
+- [ ] Hold the power button over a web page: the + menu has Your screen, and nothing about it stands by the field. The picture shows the page without the panel
+- [ ] While it listens, there is an Add screen button instead
 - [ ] Add it, ask about it, and take it off and add it again from the +
 - [ ] Over a bank app, on the lock screen, and with the panel already open there is nothing to add, or only a black picture
 - [ ] Other ways in never offer it
@@ -85,7 +86,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 ## Ways to start
 
 - [ ] Set up, under Hold the power button, opens Android's own setting, and the row says On afterwards
-- [ ] After an update from 0.1.0 with Search as the assistant, the power button still opens it, and Add screen appears. If not, restart the phone, or choose Search as the assistant again
+- [ ] After an update from 0.1.0 with Search as the assistant, the power button still opens it, and the + menu has Your screen. If not, restart the phone, or choose Search as the assistant again
 - [ ] Holding the power button opens the panel over an app, over the home screen, and on a locked phone once it is unlocked
 - [ ] Add places the widget, which looks right in light and dark, at every width, and on a colorful wallpaper
 - [ ] Add places the tile, which opens the panel, also from the lock screen
