@@ -316,8 +316,8 @@ private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() 
         if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
             if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
         val new = closer.sources
-        AppAnswer(closer.blocks, new.ifEmpty { sources }, if (new.isEmpty()) sites(R.plurals.sites, sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
-            sourceCount = turn.sources.size, arriving = closer.isWorking)
+        AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
+            sourceCount = if (restsOnAdded && closer.cited.isEmpty()) 0 else turn.sources.size, arriving = closer.isWorking)
         if (closer.isWorking) return
     }
     val text = (first.blocks + closer?.blocks.orEmpty()).asText()
