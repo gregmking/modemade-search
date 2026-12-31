@@ -182,6 +182,8 @@ class AttachmentTest {
             until { app.session.turns.last().question == question && !app.session.isWorking }
         }
         ask("Which bird is this?")
+        // This one cites what it found.
+        assertEquals(1, rule.onAllNodesWithText(app.resources.getQuantityString(R.plurals.sites, 10, 10)).fetchSemanticsNodes().size)
         assertTrue(names().isEmpty())
         ask("What does it eat?")
         app.server.takeRequest()
@@ -192,6 +194,32 @@ class AttachmentTest {
         assertEquals("What does it eat?", input.last().getString("content"))
         rule.runOnUiThread { app.forget() }
         assertTrue(app.isEmpty)
+    }
+
+    @Test fun `an answer from a photo alone shows no pages, and doesn't miss them`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        val pages = (1..10).joinToString(",") { """{"id":$it,"title":"Page $it","url":"https://example.com/$it"}""" }
+        val bare = """data: {"type":"response.reasoning.search_results","results":[$pages]}""" + "\n\n" + """data: {"type":"response.output_text.delta","delta":"The sign says DOCK 47."}""" + "\n\ndata: {\"type\":\"response.completed\"}\n\n"
+        fun ask(question: String) {
+            app.server.enqueue(MockResponse.Builder().body(bare).build())
+            rule.onNode(hasSetTextAction()).performTextInput(question)
+            rule.onNodeWithContentDescription(text(R.string.ask_send)).performClick()
+            until { app.session.turns.lastOrNull()?.question == question && !app.session.isWorking }
+            rule.waitForIdle()
+        }
+        val sites = app.resources.getQuantityString(R.plurals.sites, 10, 10)
+        fun shown(what: String) = rule.onAllNodesWithText(what).fetchSemanticsNodes().size
+        ask("When?")
+        assertTrue(app.session.turns.single().first.cited.isEmpty())
+        assertEquals(1, shown(sites))
+        rule.runOnUiThread { app.session.clear() }
+        read(other.put("Sign.png", "image/png", photo()))
+        ask("What does the sign say?")
+        ask("In which color?")
+        assertEquals(0, shown(sites))
+        assertEquals(0, shown(text(R.string.no_sources)))
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("photo-answer")
     }
 
     @Test fun `a question that comes back brings what was added along`() {
