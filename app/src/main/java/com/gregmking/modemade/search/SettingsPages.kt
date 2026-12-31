@@ -109,6 +109,7 @@ private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go:
         isAssistant = isAssistant(context)
         hasWidget = AskWidget.isPlaced(context)
         hasTile = settings.hasTile
+        listensFirst = settings.listensFirst
         hasVoice = app.hasVoiceApp
         onPauseOrDispose {}
     }
@@ -157,7 +158,12 @@ private fun PowerPanel(listensFirst: Boolean, onChange: (Boolean) -> Unit, onDon
         onChange(listens)
         onDone()
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) choose(true) else isRefused = true }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) choose(true) else {
+            isRefused = true
+            onChange(false)
+        }
+    }
     AppSection(stringResource(R.string.power))
     AppRowGroup(
         { AppOptionRow(stringResource(R.string.power_type), stringResource(R.string.power_type_about), !listensFirst, { choose(false) }, it) },

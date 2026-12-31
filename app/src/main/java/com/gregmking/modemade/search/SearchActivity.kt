@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -44,9 +45,13 @@ class SearchActivity : ComponentActivity() {
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { app.listen() }
+    /** Whoever says no when the power button first asks goes on with the keyboard, then and from then on. A question that was only closed, also by the power button itself, comes again. */
+    private val microphoneFirst = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) app.listen() else if (shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) app.settings.listensFirst = false
+    }
     private val photos = registerForActivityResult(PickPhotos) { app.attachments.read(it) }
     private val files = registerForActivityResult(PickFiles) { app.attachments.read(it) }
-    /** The power button opened it, and someone wants to talk then. */
+    /** The power button opened it, which is for talking unless someone chose otherwise. */
     private var isToListen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +68,7 @@ class SearchActivity : ComponentActivity() {
         }
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (!isOver && !isAway) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
+                if (!isOver && !isAway) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, { talk() }, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -72,7 +77,7 @@ class SearchActivity : ComponentActivity() {
     internal fun heldAgain(): Boolean {
         // Under a photo picker or a question from Android it can be seen, but not used.
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || isFinishing || !app.ask.isOpen) return false
-        if (app.settings.listensFirst && provider != null) app.listen()
+        if (app.settings.listensFirst && provider != null) talk(microphoneFirst)
         return true
     }
 
@@ -105,7 +110,7 @@ class SearchActivity : ComponentActivity() {
     private fun opened(intent: Intent) {
         // What is shared would be erased along with whatever is due to be.
         app.leaving.check()
-        isToListen = intent.action == Intent.ACTION_ASSIST && app.settings.listensFirst
+        isToListen = intent.action == Intent.ACTION_ASSIST
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { app.attachments.read(listOf(it)) }
                 // A link, or a passage from a page.
@@ -122,8 +127,9 @@ class SearchActivity : ComponentActivity() {
         isLeft = false
         wasGone = false
         isCovered = false
-        if (isToListen && provider != null && app.ask.isOpen) app.listen()
+        val isToTalk = isToListen && app.settings.listensFirst && provider != null && app.ask.isOpen
         isToListen = false
+        if (isToTalk) talk(microphoneFirst)
     }
 
     private fun add(kind: Kind) {
@@ -136,10 +142,10 @@ class SearchActivity : ComponentActivity() {
         }
     }
 
-    private fun talk() {
+    private fun talk(permission: ActivityResultLauncher<String> = microphone) {
         if (hasMicrophone(this)) return app.listen()
         isCovered = true
-        microphone.launch(Manifest.permission.RECORD_AUDIO)
+        permission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     /** Everything it opens comes through here, but not Android's question about the microphone. */

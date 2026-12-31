@@ -109,12 +109,17 @@ class SettingsTest {
         open()
         rule.onNodeWithContentDescription("${text(R.string.set_up)}, ${text(R.string.power)}").performClick()
         assertEquals(Phone.ACTION_VOICE_INPUT_SETTINGS, shadowOf(app).nextStartedActivity.action)
-        node(R.string.power_types).assertDoesNotExist()
+        node(R.string.power_listens).assertDoesNotExist()
         shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_ASSISTANT)
         opened!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
         opened!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         rule.waitForIdle()
-        node(R.string.power_types).assertExists()
+        node(R.string.power_listens).assertExists()
+        node(R.string.power).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.power_type)) == 1 }
+        node(R.string.power_type).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.power_types)) == 1 }
+        assertFalse(app.settings.listensFirst)
         // What it starts with can be chosen then, once the microphone is allowed.
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         node(R.string.power).performClick()

@@ -615,6 +615,7 @@ class AskPageTest {
     @Test fun `a panel under a source stays there, and is the one again afterwards`() {
         answered()
         val first = app.panel!!
+        app.settings.listensFirst = false
         opened!!.moveToState(Lifecycle.State.CREATED)
         ActivityScenario.launch<SearchActivity>(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)).use {
             rule.waitForIdle()
@@ -656,7 +657,6 @@ class AskPageTest {
 
     private fun openByPower() {
         app.connect()
-        app.settings.listensFirst = true
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
     }
@@ -709,11 +709,52 @@ class AskPageTest {
     }
 
     @Test fun `any other way in opens it with the keyboard`() {
-        app.settings.listensFirst = true
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         open()
         field.assertIsDisplayed()
         assertFalse(app.listening.isActive)
+    }
+
+    /** Opened by the power button before the microphone is allowed, with what someone says to Android's question. Null closes it without an answer. */
+    private fun firstAsked(isAllowed: Boolean?) {
+        app.connect()
+        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
+        opened!!.onActivity {
+            val asked = shadowOf(it).lastRequestedPermission
+            assertEquals(android.Manifest.permission.RECORD_AUDIO, asked.requestedPermissions.single())
+            assertFalse(app.listening.isActive)
+            // What shows that it listens never stands still.
+            rule.mainClock.autoAdvance = false
+            if (isAllowed == null) return@onActivity it.onRequestPermissionsResult(asked.requestCode, emptyArray(), intArrayOf())
+            if (isAllowed) shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+            else shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO, true)
+            val answer = if (isAllowed) android.content.pm.PackageManager.PERMISSION_GRANTED else android.content.pm.PackageManager.PERMISSION_DENIED
+            it.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(answer))
+        }
+    }
+
+    @Test fun `the first time, the power button asks about the microphone, and then it listens`() {
+        firstAsked(isAllowed = true)
+        assertTrue(app.listening.isActive)
+        assertTrue(app.settings.listensFirst)
+    }
+
+    @Test fun `a question about the microphone that is closed without an answer changes nothing`() {
+        firstAsked(isAllowed = null)
+        assertFalse(app.listening.isActive)
+        assertTrue(app.settings.listensFirst)
+    }
+
+    @Test fun `whoever refuses the microphone there gets the keyboard, and isn't asked again`() {
+        firstAsked(isAllowed = false)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        field.assertIsDisplayed()
+        node(R.string.deaf_not_allowed).assertDoesNotExist()
+        assertFalse(app.listening.isActive || app.settings.listensFirst)
+        opened!!.close()
+        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
+        opened!!.onActivity { assertNull(shadowOf(it).lastRequestedPermission) }
     }
 
     @Test fun `a microphone that isn't there says so, over the field`() {

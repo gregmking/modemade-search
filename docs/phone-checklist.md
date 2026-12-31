@@ -30,7 +30,9 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 - [ ] Tap the microphone: Android asks once, a light tick says it is listening, and the words appear as you speak
 - [ ] Pause for ten seconds in the middle of a sentence, twice: it goes on listening, nothing is sent, and no word is missing
 - [ ] Search sends the whole question, the last word included. Stop opens the keyboard with the words in place
-- [ ] With Start listening chosen, holding the power button listens at once, and the other ways in don't
+- [ ] Holding the power button listens at once, and the other ways in don't. The first time, Android asks about the microphone
+- [ ] Hold the power button again while Android asks, or close the question: nothing is chosen, and it asks again
+- [ ] Refuse it: the keyboard comes up, and from then on it does each time, without another question. Settings says so too
 - [ ] Music pauses while it listens, and goes on afterwards
 - [ ] In airplane mode it still writes, or says why it can't
 - [ ] Leave while it listens: Android's microphone dot goes away
