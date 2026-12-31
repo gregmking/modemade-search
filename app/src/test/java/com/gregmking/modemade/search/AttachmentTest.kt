@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -261,23 +263,38 @@ class AttachmentTest {
         }
         session.onHandleScreenshot(picture)
     }.also { rule.waitForIdle() }
-    private fun offers() = rule.onAllNodesWithText(text(R.string.add_screen)).fetchSemanticsNodes().size
+    private fun openMenu() {
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.photos)).assertIsDisplayed()
+    }
+    /** How often the menu has the screen in it. */
+    private fun offers(): Int {
+        openMenu()
+        val found = rule.onAllNodesWithText(text(R.string.your_screen)).fetchSemanticsNodes().size
+        // A tap beside it only puts it away.
+        rule.onRoot().performTouchInput { click(topCenter) }
+        rule.waitForIdle()
+        return found
+    }
 
     @Test fun `what is on the screen goes along only if it is added`() {
         app.connect()
         hold(createBitmap(1080, 2400).apply { eraseColor(Color.rgb(224, 159, 107)) })
-        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen-offer")
         assertTrue(names().isEmpty())
-        rule.onNodeWithText(text(R.string.add_screen)).performClick()
+        rule.onNodeWithText(text(R.string.add_screen)).assertDoesNotExist()
+        openMenu()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen-offer")
+        rule.onNodeWithText(text(R.string.your_screen)).performClick()
         until { names().isNotEmpty() }
         rule.waitForIdle()
         rule.onRoot().captureToImage().asAndroidBitmap().keep("screen")
-        assertEquals(0, offers())
+        // Only what was added is called that now: the menu no longer has it.
+        assertEquals(1, offers())
         // Taken off, it can be added again.
         rule.onNodeWithContentDescription(text(R.string.remove, text(R.string.your_screen)), useUnmergedTree = true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
-        rule.waitForIdle()
+        openMenu()
         rule.onNodeWithText(text(R.string.your_screen)).performClick()
         until { names() == listOf(text(R.string.your_screen)) }
         app.server.enqueue(MockResponse.Builder().body(recorded("first")).build())
@@ -286,6 +303,25 @@ class AttachmentTest {
         until { app.session.turns.isNotEmpty() && !app.session.isWorking }
         assertEquals(1, app.session.turns.single().attachments.size)
         assertNull(app.screen.picture)
+    }
+
+    @Test fun `while listening, where there is no menu, the screen has a button`() {
+        app.connect()
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        // What shows that it listens never stands still.
+        rule.mainClock.autoAdvance = false
+        hold(createBitmap(10, 20))
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        assertTrue(app.listening.isActive)
+        rule.onNodeWithContentDescription(text(R.string.add_something)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.add_screen)).performClick()
+        until { names() == listOf(text(R.string.your_screen)) }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.add_screen)).assertDoesNotExist()
+        assertTrue(app.listening.isActive)
     }
 
     @Test fun `a picture of the screen doesn't outlast the panel, or show it`() {
@@ -327,9 +363,7 @@ class AttachmentTest {
         opened = ActivityScenario.launch(SearchActivity::class.java)
         rule.runOnUiThread { app.screen.expect(isOff = true); app.screen.came(null) }
         rule.waitForIdle()
-        assertEquals(0, offers())
-        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
-        rule.waitForIdle()
+        openMenu()
         rule.onNodeWithText(text(R.string.your_screen)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.unseen)).assertIsDisplayed()

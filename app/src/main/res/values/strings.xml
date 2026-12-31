@@ -20,7 +20,7 @@
     <string name="ask_new">New question</string>
     <string name="ask_back">Back to the answer</string>
     <!-- What goes along with a question -->
-    <string name="add_something">Add photos or files</string>
+    <string name="add_something">Add to your question</string>
     <string name="photos">Photos</string>
     <string name="files">Files</string>
     <string name="add_screen">Add screen</string>

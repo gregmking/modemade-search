@@ -176,7 +176,8 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         onBack = if (shown != null) reading::back else null,
         alert = (unfit(attachments) ?: unseen(screen) ?: deaf(listening, ::talk) ?: mute(speaking) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
         attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
-        offer = if (picture == null) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
+        // Only while listening: the menu with the same thing in it goes with the field.
+        offer = if (picture == null || !listening.isActive) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
         adding = AskAdding(stringResource(R.string.add_something), listOfNotNull(
             AskAddition(stringResource(R.string.photos), UiSymbol.Photo) { onAdd(Kind.Photo) },
             AskAddition(stringResource(R.string.files), UiSymbol.File) { onAdd(Kind.Pdf) },
