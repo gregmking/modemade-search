@@ -18,6 +18,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.core.view.doOnPreDraw
+import androidx.lifecycle.Lifecycle
 import com.gregmking.modemade.design.api.ModemadeTheme
 
 /** The panel, over whatever app is in use. Until someone has chosen who answers, it starts with the page for that. */
@@ -49,14 +51,30 @@ class SearchActivity : ComponentActivity() {
         provider = app.provider
         if (provider == null && savedInstanceState == null) openSettings(Place.Choice)
         if (savedInstanceState == null) {
+            // On its way out, and with it everything in it.
+            if (!app.ask.isOpen) app.forget()
             opened(intent)
-            app.arrive()
+            // What dims the app behind is there already, and shouldn't go and come again.
+            if (app.panel?.isSeen != true) app.arrive()
         }
         setContent {
             ModemadeTheme(SelectedSkin) {
                 if (!isOver) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
+    }
+
+    private val isSeen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    /** Another panel shows the same in its place. */
+    private fun giveWay() {
+        isOver = true
+        finishAndRemoveTask()
+    }
+
+    override fun onDestroy() {
+        if (app.panel === this) app.panel = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -100,6 +118,11 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Android keeps a panel from the power button apart from one opened in any other way, so there can be one already.
+        val other = app.panel
+        app.panel = this
+        // Not before there is something in its place. One that is under a source or the settings stays there, because they would go with it.
+        if (other != null && other !== this && other.isSeen) window.decorView.doOnPreDraw { other.giveWay() }
         isLeft = false
     }
 
@@ -110,6 +133,12 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStop() {
         wasGone = true
+        // All of it belongs to another panel by now.
+        if (app.panel !== this) {
+            super.onStop()
+            if (isLeft && !isFinishing) finishAndRemoveTask()
+            return
+        }
         app.listening.cancel()
         if (!isChangingConfigurations) app.speaking.stop()
         // Whoever comes back may have something else in mind.
@@ -126,7 +155,7 @@ class SearchActivity : ComponentActivity() {
     private fun leave() {
         // What is ready for the next time would already come in here.
         isOver = true
-        app.forget()
+        if (app.panel === this) app.forget()
         finishAndRemoveTask()
     }
 

@@ -538,6 +538,46 @@ class AskPageTest {
         assertEquals(place, app.reading.list.value)
     }
 
+    @Test fun `a second panel takes the place of the first, with everything in it`() {
+        answered()
+        val first = app.panel!!
+        // What shows that it listens never stands still.
+        rule.mainClock.autoAdvance = false
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        ActivityScenario.launch<SearchActivity>(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)).use { second ->
+            // It was in sight, so nothing comes in again.
+            assertEquals(1f, app.ask.entrance)
+            rule.mainClock.advanceTimeBy(1500)
+            rule.waitForIdle()
+            assertTrue(first.isFinishing)
+            opened!!.close()
+            second.onActivity { assertFalse(it.isFinishing); assertTrue(app.panel === it) }
+            rule.onNodeWithText(QUESTION).assertExists()
+            assertEquals(1, app.session.turns.size)
+            // The first one going doesn't stop what was started in the second.
+            assertTrue(app.listening.isActive)
+        }
+        assertNull(app.panel)
+    }
+
+    @Test fun `a panel under a source stays there, and is the one again afterwards`() {
+        answered()
+        val first = app.panel!!
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        ActivityScenario.launch<SearchActivity>(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)).use {
+            rule.waitForIdle()
+            assertFalse(first.isFinishing)
+            assertTrue(app.panel !== first)
+        }
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        assertTrue(app.panel === first)
+        rule.onNodeWithText(QUESTION).assertExists()
+        opened!!.onActivity { app.ask.close() }
+        until { first.isFinishing }
+        assertTrue(app.session.turns.isEmpty())
+    }
+
     @Test fun `a page left by choice goes, and one under a source or a dark screen stays`() {
         answered()
         away(5)

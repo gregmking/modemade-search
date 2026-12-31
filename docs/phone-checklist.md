@@ -72,6 +72,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 - [ ] Swipe down, tap outside, Back and Close each close it, and the next time it is empty
 - [ ] What dims the app behind fades in and out where it is: opened with the power button, the tile and the widget nothing dark slides up, and after closing nothing dark flashes
+- [ ] With the panel open from the power button, open it again with the tile, and the other way round: still one panel, no darker than before, and closing it closes everything. Over a source, the page is still there after closing
 - [ ] Press Back twice quickly: the next time it is empty and opens as usual
 - [ ] Scroll down in an answer, go Home, open another app and return: the same place, and no plain sheet before the panel
 - [ ] Stop a follow-up: what you were reading is where it was
