@@ -143,7 +143,8 @@ class ClaudeTest : ProviderTest() {
         means(Trouble.Credit, 429, error("rate_limit_error", "You have reached your API usage limits", ""","details":{"error_code":"enforced_spend_limit_reached"}"""))
         assertEquals(6, server.requestCount)
         means(Trouble.NoSearch, 400, error("invalid_request_error", "Web search is not enabled for this organization."))
-        means(Trouble.Service, 400, error("invalid_request_error", "max_tokens: too large"))
+        means(Trouble.Unread, 400, error("invalid_request_error", "Could not process image"))
+        means(Trouble.Unread, 413, error("request_too_large"))
         means(Trouble.Service, 200, event(error("overloaded_error")))
         means(Trouble.Busy, 200, event(error("rate_limit_error")))
         means(Trouble.Declined, 200, message(text("It is"), stop = "refusal"))
@@ -153,5 +154,16 @@ class ClaudeTest : ProviderTest() {
         answer(error("overloaded_error"), 529)
         answer(whole)
         assertFalse(ask().isEmpty())
+    }
+
+    @Test fun whatWasAddedGoesAlongTheClaudeWay() {
+        answer(whole)
+        ask(talk = added)
+        val content = sent().second.getJSONArray("messages").objects.single().getJSONArray("content").objects
+        assertEquals(listOf("image", "document", "document", "text"), content.map { it.getString("type") })
+        val sources = content.dropLast(1).map { it.getJSONObject("source") }
+        assertEquals(listOf("base64 image/jpeg AQI=", "base64 application/pdf AwQ=", "text text/plain Milk"), sources.map { "${it.getString("type")} ${it.getString("media_type")} ${it.getString("data")}" })
+        assertEquals("a \"b\".pdf", content[1].getString("title"))
+        assertEquals("What is this?", content[3].getString("text"))
     }
 }

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import android.util.JsonWriter
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -24,9 +25,15 @@ import okhttp3.Headers.Companion.headersOf
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
 import okhttp3.Response
+import okio.Buffer
+import okio.BufferedSink
 import okio.BufferedSource
+import okio.ForwardingSink
+import okio.blackholeSink
+import okio.buffer
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -66,7 +73,7 @@ internal class Connection(
             }
 
             override suspend fun send(path: String, key: String, body: JSONObject, onEvent: (JSONObject) -> Boolean) {
-                val request = request(path, key).header("Accept", "text/event-stream").post(body.toString().toRequestBody(Json)).build()
+                val request = request(path, key).header("Accept", "text/event-stream").post(JsonBody(body)).build()
                 val response = try {
                     open(request)
                 } catch (e: TooSoon) {
@@ -132,7 +139,6 @@ internal class Connection(
     companion object {
         /** Too many questions, or too many people asking. */
         private val Passing = setOf(429, 529)
-        private val Json = "application/json".toMediaType()
         private val Notice = object : EventListener() {
             override fun connectionAcquired(call: Call, connection: Socket) { call.request().tag(Reached::class.java)?.yes = true }
         }
@@ -140,6 +146,51 @@ internal class Connection(
         /** One for all, as OkHttp advises. */
         val Client by lazy { OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).callTimeout(90, TimeUnit.SECONDS).build() }
     }
+}
+
+/** Written as it is sent: with files in it, a copy of the whole would take more memory than some phones have. */
+private class JsonBody(private val json: JSONObject) : RequestBody() {
+    private val length by lazy {
+        val counted = object : ForwardingSink(blackholeSink()) {
+            var bytes = 0L
+            override fun write(source: Buffer, byteCount: Long) {
+                bytes += byteCount
+                super.write(source, byteCount)
+            }
+        }
+        counted.buffer().use(::writeTo)
+        counted.bytes
+    }
+
+    override fun contentType() = Json
+    override fun contentLength() = length
+
+    override fun writeTo(sink: BufferedSink) {
+        val out = JsonWriter(sink.outputStream().writer())
+        out.write(json)
+        out.flush()
+    }
+
+    private fun JsonWriter.write(value: Any?) {
+        when (value) {
+            is JSONObject -> {
+                beginObject()
+                for (name in value.keys()) name(name).write(value.get(name))
+                endObject()
+            }
+            is JSONArray -> {
+                beginArray()
+                for (i in 0 until value.length()) write(value.get(i))
+                endArray()
+            }
+            is Boolean -> value(value)
+            is Number -> value(value)
+            null, JSONObject.NULL -> nullValue()
+            else -> value(value.toString())
+        }
+    }
+
+    private companion object { val Json = "application/json".toMediaType() }
 }
 
 /** Reads server-sent events, until [onEvent] says that was the last. If they end before that, the answer broke off. */

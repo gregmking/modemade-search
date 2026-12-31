@@ -41,8 +41,10 @@ abstract class ProviderTest {
     protected fun answer(body: String, code: Int = 200, vararg headers: Pair<String, String>) =
         server.enqueue(MockResponse.Builder().code(code).body(body).apply { headers.forEach { (name, value) -> addHeader(name, value) } }.build())
 
-    internal fun ask(effort: Effort = Effort.First, key: String = "key"): List<Found> =
-        runBlocking { provider.ask(key, listOf(Said(true, "When?"), Said(false, "Soon."), Said(true, "How soon?")), "Be brief", effort).toList() }
+    internal fun ask(effort: Effort = Effort.First, key: String = "key", talk: List<Said> = listOf(Said(true, "When?"), Said(false, "Soon."), Said(true, "How soon?"))): List<Found> =
+        runBlocking { provider.ask(key, talk, "Be brief", effort).toList() }
+
+    internal val added get() = listOf(Said(true, "What is this?", listOf(Attachment("Photo", Kind.Photo, byteArrayOf(1, 2)), Attachment("a \"b\".pdf", Kind.Pdf, byteArrayOf(3, 4)), Attachment("c.txt", Kind.Text, "Milk".toByteArray()))))
 
     protected fun sent() = server.takeRequest().let { it to JSONObject(it.body!!.utf8()) }
 

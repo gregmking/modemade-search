@@ -36,6 +36,14 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 - [ ] Leave while it listens: Android's microphone dot goes away
 - [ ] Note which phones start again after a pause, if you can hear or see it
 
+## Photos and files
+
+- [ ] Add a photo, a PDF and a text file with the +. The keyboard stays while the menu is open
+- [ ] Ask about each, with Claude and with Perplexity, and ask a follow-up
+- [ ] Share a photo, a PDF, a link and several photos to Search from another app
+- [ ] A PDF with a password, one over 50 pages, and a Word file each say why they can't go along
+- [ ] Look for a photo for a while and come back: a half-written question is still there
+
 ## Closing and leaving
 
 - [ ] Swipe down, tap outside, Back and Close each close it, and the next time it is empty

@@ -28,7 +28,7 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
     }
 
     private fun ask(key: String, talk: List<Said>, instructions: String, effort: String, searches: Int) = connection.listen(SILENCE, WHOLE) {
-        val messages = JSONArray(talk.map { JSONObject().put("role", if (it.byPerson) "user" else "assistant").put("content", it.text) })
+        val messages = JSONArray(talk.map { JSONObject().put("role", if (it.byPerson) "user" else "assistant").put("content", if (it.attachments.isEmpty()) it.text else content(it)) })
         val body = JSONObject()
             .put("model", "claude-sonnet-5-6")
             // Thinking counts too.
@@ -48,6 +48,11 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
         }
         throw Refused(Trouble.Service)
     }
+
+    private fun content(said: Said) = JSONArray(said.attachments.map {
+        val source = JSONObject().put("type", if (it.kind == Kind.Text) "text" else "base64").put("media_type", it.type).put("data", if (it.kind == Kind.Text) it.text else it.base64())
+        if (it.kind == Kind.Photo) JSONObject().put("type", "image").put("source", source) else JSONObject().put("type", "document").put("title", it.name.take(200)).put("source", source)
+    }).put(JSONObject().put("type", "text").put("text", said.text))
 
     /**
      * Turns events into pages and text. Claude sends its citations beside the text, so their marks are added here. It may
@@ -188,8 +193,9 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
                 "invalid_request_error" -> when {
                     message.startsWith("Your credit balance is too low") || message.startsWith("You have reached your specified") -> Trouble.Credit
                     message.lowercase().let { "web search" in it && "enabled" in it } -> Trouble.NoSearch
-                    else -> Trouble.Service
+                    else -> Trouble.Unread
                 }
+                "request_too_large" -> Trouble.Unread
                 else -> when (status) {
                     401, 403 -> Trouble.Key
                     402 -> Trouble.Credit

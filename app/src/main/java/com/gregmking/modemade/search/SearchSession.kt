@@ -49,7 +49,7 @@ class Part internal constructor(private val lead: Boolean, private val before: (
 
 /** A question and what came of it. */
 @Stable
-class Turn internal constructor(val question: String) {
+class Turn internal constructor(val question: String, val attachments: List<Attachment> = emptyList()) {
     val first = Part(lead = true) { emptyList() }
     var closer by mutableStateOf<Part?>(null)
         internal set
@@ -80,14 +80,14 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     /** Settles what becomes of the part being worked on. */
     private var settle: ((Trouble?) -> Unit)? = null
     /** A question that got no answer and had no place to go back to. */
-    var waiting: String? = null
+    var waiting: Turn? = null
         private set
 
-    /** [onReturned] gets the question back when it couldn't be answered at all, and says whether it had room for it. */
-    fun ask(question: String, onReturned: (String) -> Boolean) {
+    /** [onReturned] gets the question back, with what went along, when it couldn't be answered at all, and says whether it had room for it. */
+    fun ask(question: String, attachments: List<Attachment> = emptyList(), onReturned: (Turn) -> Boolean) {
         if (isWorking || question.isBlank()) return
-        val turn = Turn(question.trim())
-        val talk = talkTo(turn.question)
+        val turn = Turn(question.trim(), attachments)
+        val talk = talkTo(turn.question, attachments)
         trouble = null
         waiting = null
         all += turn
@@ -96,7 +96,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                 all -= turn
                 trouble = why
                 // Whoever stopped it and is writing the next one is done with it.
-                if (!onReturned(turn.question) && why != null) waiting = turn.question
+                if (!onReturned(turn) && why != null) waiting = turn
             } else turn.first.trouble = why
         }
     }
@@ -106,8 +106,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
         val old = all.lastOrNull() ?: return
         if (isWorking || old.first.trouble == null) return
         all -= old
-        val turn = Turn(old.question)
-        val talk = talkTo(turn.question)
+        val turn = Turn(old.question, old.attachments)
+        val talk = talkTo(turn.question, turn.attachments)
         all += turn
         run(turn.first, talk, Effort.First) { why ->
             if (turn.first.isBetterThan(old.first)) turn.first.trouble = why
@@ -119,7 +119,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
     }
 
     /** What was said so far, without citations: every search counts its pages anew. */
-    private fun talkTo(question: String) = all.flatMap { listOf(Said(true, it.question), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, question)
+    private fun talkTo(question: String, attachments: List<Attachment> = emptyList()) = all.flatMap { listOf(Said(true, it.question, it.attachments), Said(false, listOfNotNull(it.first, it.closer).joinToString("\n\n") { part -> part.blocks.asText() })) } + Said(true, question, attachments)
 
     /** Looks further into the last question. A closer look that was cut short can be taken again. */
     fun lookDeeper() {
@@ -164,7 +164,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                 part.isWhole = true
                 if (part.blocks.isEmpty()) Trouble.Service else null
             } catch (e: IOException) {
-                Trouble.of(e)
+                // With nothing added, that isn't why.
+                Trouble.of(e).let { if (it == Trouble.Unread && talk.all { said -> said.attachments.isEmpty() }) Trouble.Service else it }
             }
             // An error can still come in after it was stopped or cleared, and is nobody's business then.
             ensureActive()

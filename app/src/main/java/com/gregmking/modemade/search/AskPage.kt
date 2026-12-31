@@ -37,7 +37,10 @@ import com.gregmking.modemade.design.api.AppSearching
 import com.gregmking.modemade.design.api.AppSourceList
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppWorking
+import com.gregmking.modemade.design.api.AskAdding
+import com.gregmking.modemade.design.api.AskAddition
 import com.gregmking.modemade.design.api.AskAlert
+import com.gregmking.modemade.design.api.AskAttachment
 import com.gregmking.modemade.design.api.AskListening
 import com.gregmking.modemade.design.api.AskWords
 import com.gregmking.modemade.design.api.LabeledAction
@@ -45,6 +48,7 @@ import com.gregmking.modemade.design.api.SourceGroup
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiHaptic
+import com.gregmking.modemade.design.api.UiSymbol
 import com.gregmking.modemade.design.api.rememberUiHaptics
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -74,9 +78,9 @@ internal class Reading {
     }
 }
 
-/** Asking, and what came of it. [provider] is the name of whoever was asked, and [onTalk] starts [listening]. */
+/** Asking, and what came of it. [provider] is the name of whoever was asked, [onTalk] starts [listening], and [onAdd] finds more [attachments]. */
 @Composable
-internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, provider: String, onTalk: () -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, attachments: Attachments, provider: String, onTalk: () -> Unit, onAdd: (Kind) -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
     val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
@@ -84,9 +88,10 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
 
     val focus = LocalFocusManager.current
     // A question that got no answer goes back to where it was typed, unless there is another by now.
-    fun back(question: String): Boolean {
-        if (state.field.text.isNotBlank()) return false
-        state.field.setTextAndPlaceCursorAtEnd(question)
+    fun back(turn: Turn): Boolean {
+        if (state.field.text.isNotBlank() || attachments.list.isNotEmpty()) return false
+        state.field.setTextAndPlaceCursorAtEnd(turn.question)
+        attachments.giveBack(turn.attachments)
         return true
     }
     fun deeper() {
@@ -96,10 +101,14 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     }
     fun sendTyped() {
         val question = state.field.text.toString()
+        // Not a word was heard, or something else has started meanwhile.
+        if (question.isBlank() || session.isWorking) return
         state.field.clearText()
-        session.ask(question, ::back)
+        attachments.forgetTrouble()
+        session.ask(question, attachments.take(), ::back)
     }
-    fun send() = listening.end(Listening.BEFORE_SENDING, ::sendTyped)
+    /** Waits for what is still being read. */
+    fun send() = listening.end(Listening.BEFORE_SENDING) { attachments.whenRead(::sendTyped) }
     fun talk() {
         focus.clearFocus()
         onTalk()
@@ -107,7 +116,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     fun again() {
         val waiting = session.waiting
         if (session.trouble == null) if (last?.first?.trouble != null) session.again() else session.lookDeeper()
-        else if (waiting != null) session.ask(waiting, ::back)
+        else if (waiting != null) session.ask(waiting.question, waiting.attachments, ::back)
         else send()
     }
 
@@ -134,6 +143,12 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         }
     }
 
+    val about = when (attachments.list.size) {
+        0 -> null
+        1 -> if (attachments.list.single().kind == Kind.Photo) R.string.ask_photo else R.string.ask_file
+        else -> R.string.ask_these
+    }
+
     // The phone would turn its screen off while someone thinks.
     val view = LocalView.current
     DisposableEffect(listening.isActive) {
@@ -144,14 +159,19 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     AppAskOverlay(
         state,
         AskWords(
-            stringResource(R.string.ask_title), stringResource(R.string.ask_note), stringResource(R.string.ask_hint), stringResource(R.string.ask_follow_up),
+            stringResource(R.string.ask_title), stringResource(R.string.ask_note), if (about != null) stringResource(about) else stringResource(R.string.ask_hint), stringResource(about ?: R.string.ask_follow_up),
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = (deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        alert = (unfit(attachments) ?: deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
+        adding = AskAdding(stringResource(R.string.add_something), listOf(
+            AskAddition(stringResource(R.string.photos), UiSymbol.Photo) { onAdd(Kind.Photo) },
+            AskAddition(stringResource(R.string.files), UiSymbol.File) { onAdd(Kind.Pdf) },
+        )),
         talk = LabeledAction(stringResource(R.string.talk), ::talk),
         listening = if (!listening.isActive) null else AskListening(
             stringResource(if (listening.isOn || listening.isEnding) R.string.listening else R.string.listening_soon), if (listening.isOn) stringResource(R.string.start_talking) else "",
@@ -165,12 +185,27 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
+                        Found(turn, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
                     }
                 }
             }
         }),
     )
+}
+
+private fun Attachment.chip(remove: LabeledAction? = null) = AskAttachment(name, preview, remove)
+
+/** Why something can't go along. */
+@Composable
+private fun unfit(attachments: Attachments): AskAlert? {
+    val (title, detail) = when (attachments.trouble ?: return null) {
+        Unfit.Kind -> R.string.unfit_kind to R.string.unfit_kind_detail
+        Unfit.Size -> R.string.unfit_size to R.string.unfit_size_detail
+        Unfit.Locked -> R.string.unfit_locked to R.string.unfit_locked_detail
+        Unfit.Unreadable -> R.string.unfit_unreadable to R.string.unfit_unreadable_detail
+    }
+    val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(R.string.ok), attachments::forgetTrouble))
+    return remember(attachments.trouble) { words }
 }
 
 /** Why nobody is listening. */
@@ -199,13 +234,14 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
     // Where something can be done about it. Otherwise it can be tried again.
     val (label, place) = when (why) {
         Trouble.Key -> R.string.check_key to Place.Key
-        Trouble.Credit, Trouble.Declined -> R.string.change_provider to Place.Providers
+        Trouble.Credit, Trouble.Declined, Trouble.Unread -> R.string.change_provider to Place.Providers
         else -> R.string.try_again to null
     }
     val (title, detail) = when {
         why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
         why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
         why == Trouble.Declined -> R.string.declined to if (session.trouble == null) R.string.declined_answer else R.string.declined_detail
+        why == Trouble.Unread -> R.string.unread to if (session.trouble == null) R.string.unread_answer else R.string.unread_detail
         why == Trouble.NoSearch -> R.string.no_search to if (session.trouble == null) R.string.no_search_answer else R.string.no_search_detail
         session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
             Trouble.Offline -> R.string.not_deeper_offline
@@ -232,24 +268,26 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 
-/** [onDeeper] is there if this question can still be looked into. */
+/** With something [added] here or before, an answer may rest on that alone. [onDeeper] is there if this question can still be looked into. */
 @Composable
-private fun Found(turn: Turn, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
+private fun Found(turn: Turn, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
     val context = LocalContext.current
     val first = turn.first
     val closer = turn.closer
-    AppQuestion(turn.question)
+    AppQuestion(turn.question, attachments = turn.attachments.map { it.chip() })
     if (first.blocks.isEmpty()) return AppSearching(stringResource(R.string.searching), reading(first))
-    AppAnswer(first.blocks, first.sources, sites(R.plurals.sites, first.sources.size), onSources, arriving = first.isWorking)
+    val restsOnAdded = added && first.cited.isEmpty()
+    val sources = if (restsOnAdded) emptyList() else first.sources
+    AppAnswer(first.blocks, sources, sites(R.plurals.sites, sources.size), onSources, arriving = first.isWorking)
     if (first.isWorking) return
-    if (first.sources.isEmpty()) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
+    if (sources.isEmpty() && !restsOnAdded) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
     if (closer != null) {
         val count = closer.pages.size
         if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
             if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
         val new = closer.sources
         AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
-            sourceCount = turn.sources.size, arriving = closer.isWorking)
+            sourceCount = if (restsOnAdded && closer.cited.isEmpty()) 0 else turn.sources.size, arriving = closer.isWorking)
         if (closer.isWorking) return
     }
     val text = (first.blocks + closer?.blocks.orEmpty()).asText()

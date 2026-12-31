@@ -4,7 +4,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 
 /** Something was said, by the person or by whoever answers. */
-data class Said(val byPerson: Boolean, val text: String)
+data class Said(val byPerson: Boolean, val text: String, val attachments: List<Attachment> = emptyList())
 
 /** How hard to look. Each provider has its own idea of what that takes. */
 enum class Effort { First, Deeper }

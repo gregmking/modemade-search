@@ -34,6 +34,8 @@ open class SearchApp : Application() {
             }
         }
     }
+    internal open val reader by lazy { AttachmentReader(this) }
+    internal val attachments by lazy { Attachments(MainScope(), reader) { session.turns.flatMap { it.attachments } } }
     internal open val ears: Ears by lazy { PhoneEars(this) }
     internal val listening by lazy { Listening(ears, settings) }
     internal var ask by mutableStateOf(AppAskState())
@@ -41,7 +43,7 @@ open class SearchApp : Application() {
     internal var reading = Reading()
         private set
     internal val leaving by lazy { Leaving(this) }
-    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty()
+    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty() && attachments.list.isEmpty() && !attachments.isReading
 
     override fun onCreate() {
         super.onCreate()
@@ -60,6 +62,7 @@ open class SearchApp : Application() {
         leaving.settle()
         listening.cancel()
         listening.forgetTrouble()
+        attachments.clear()
         session.clear()
         ask = AppAskState()
         reading = Reading()
