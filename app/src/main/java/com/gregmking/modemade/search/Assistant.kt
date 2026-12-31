@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.Handler
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
@@ -23,8 +24,12 @@ class AssistantSessionService : VoiceInteractionSessionService() {
 }
 
 /** Opens the panel, and passes on the picture of the screen, which comes a little later. */
-internal class AssistantSession(context: Context) : VoiceInteractionSession(context) {
+internal open class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     private val app = context.applicationContext as SearchApp
+    private val main = Handler(context.mainLooper)
+    /** The panel was opened. Hidden before that, Android wouldn't let it open. */
+    private var hasOpened = false
+    private val over = Runnable(::done)
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         // The panel is a page of its own.
@@ -37,19 +42,47 @@ internal class AssistantSession(context: Context) : VoiceInteractionSession(cont
         app.leaving.check()
         // Of a locked phone there is nothing to ask about, and over the panel it would be a picture of the panel.
         val isUseful = !app.leaving.isInSight && !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (isUseful) app.screen.expect(isOff = userDisabledShowContext and SHOW_WITH_SCREENSHOT != 0)
+        val isOff = userDisabledShowContext and SHOW_WITH_SCREENSHOT != 0
+        if (isUseful) app.screen.expect(isOff)
         startAssistantActivity(Intent(SearchActivity.intent(context)).setAction(Intent.ACTION_ASSIST))
+        hasOpened = true
+        // In case no picture comes.
+        main.removeCallbacks(over)
+        main.postDelayed(over, if (isOff) 0 else LONGEST)
     }
 
     override fun onHandleScreenshot(screenshot: Bitmap?) {
         app.screen.came(screenshot)
+        // Where there is none, that can be said before this is even shown.
+        if (hasOpened) done()
+    }
+
+    private fun done() {
+        main.removeCallbacks(over)
+        hasOpened = false
         hide()
+    }
+
+    override fun onHide() {
+        super.onHide()
+        main.removeCallbacks(over)
+        hasOpened = false
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(over)
+        super.onDestroy()
     }
 
     /** What Android knows about the page comes along with a picture. Nobody looks at it. */
     override fun onHandleAssist(state: AssistState) = Unit
     @Deprecated("Deprecated in Java")
     override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) = Unit
+
+    private companion object {
+        /** For a picture, which takes well under a second. */
+        const val LONGEST = 3000L
+    }
 }
 
 /** A picture of what was on the screen when the power button was held. It stays here unless someone adds it. Main thread only. */
