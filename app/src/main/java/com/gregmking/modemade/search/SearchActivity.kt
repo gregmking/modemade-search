@@ -54,6 +54,8 @@ class SearchActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Also after Android asked about the microphone, which counts as leaving but never took the panel out of sight.
+        isLeft = false
         if (isToListen && provider != null && app.ask.isOpen) app.listen()
         isToListen = false
     }
