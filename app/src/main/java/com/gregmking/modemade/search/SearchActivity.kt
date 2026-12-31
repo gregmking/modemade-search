@@ -64,6 +64,13 @@ class SearchActivity : ComponentActivity() {
         }
     }
 
+    /** The power button was held over it. There is nothing to open, and false if there is. */
+    internal fun heldAgain(): Boolean {
+        if (!isSeen || isFinishing || !app.ask.isOpen) return false
+        if (app.settings.listensFirst && provider != null) app.listen()
+        return true
+    }
+
     private val isSeen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
     /** Another panel shows the same in its place. */

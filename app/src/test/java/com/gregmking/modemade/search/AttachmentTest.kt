@@ -246,11 +246,15 @@ class AttachmentTest {
         shadowOf(session).create()
         session.onPrepareShow(null, 0)
         session.onShow(null, 0)
-        val start = shadowOf(session).lastAssistantActivityIntent!!
-        assertEquals(Intent.ACTION_ASSIST, start.action)
-        assertEquals(SearchActivity::class.java.name, start.component!!.className)
-        // It comes when it comes.
-        if (opened == null) opened = ActivityScenario.launch(start)
+        val start = shadowOf(session).lastAssistantActivityIntent
+        // Over a panel that can be seen there is nothing to open.
+        assertEquals(opened == null, start != null)
+        if (start != null) {
+            assertEquals(Intent.ACTION_ASSIST, start.action)
+            assertEquals(SearchActivity::class.java.name, start.component!!.className)
+            // It comes when it comes.
+            opened = ActivityScenario.launch(start)
+        }
         session.onHandleScreenshot(picture)
     }.also { rule.waitForIdle() }
     private fun offers() = rule.onAllNodesWithText(text(R.string.add_screen)).fetchSemanticsNodes().size
@@ -333,6 +337,20 @@ class AttachmentTest {
         // It would close along with a panel that was left.
         assertTrue(started.flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0)
         assertFalse(app.screen.isMissed)
+    }
+
+    @Test fun `held over an open panel, the power button starts listening there`() {
+        app.connect()
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        rule.waitForIdle()
+        assertFalse(app.listening.isActive)
+        // What shows that it listens never stands still.
+        rule.mainClock.autoAdvance = false
+        hold(null)
+        assertTrue(app.listening.isActive)
+        assertEquals(1f, app.ask.entrance)
     }
 
     @Test fun `the power button is free again, whether or not a picture comes`() {
