@@ -294,7 +294,10 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
             onAgain()
         }
     }
-    val words = AskAlert(stringResource(title, provider), stringResource(detail, provider), LabeledAction(stringResource(label), {}))
+    // Nobody sees which question this is about once another is in the field.
+    val waiting = session.waiting?.takeIf { session.trouble != null }?.question
+    val advice = stringResource(detail, provider)
+    val words = AskAlert(stringResource(title, provider), if (waiting == null) advice else stringResource(R.string.waiting, waiting, advice), LabeledAction(stringResource(label), {}))
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 

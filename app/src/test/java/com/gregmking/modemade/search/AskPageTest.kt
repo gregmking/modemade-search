@@ -177,6 +177,9 @@ class AskPageTest {
         field.performTextInput("and in")
         waitFor(text(R.string.service, "Perplexity"))
         rule.onNode(hasSetTextAction() and hasText("and in")).assertExists()
+        // Nothing else on the page says which question that was.
+        rule.onNodeWithText(text(R.string.waiting, QUESTION, text(R.string.service_detail))).assertExists()
+        keep("waiting")
         answers()
         node(R.string.try_again).performClick()
         waitForAnswer()

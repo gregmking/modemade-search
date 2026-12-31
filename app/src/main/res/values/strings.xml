@@ -54,11 +54,11 @@
     <string name="deaf_not_allowed_detail">Allow the microphone in Android’s settings to talk to Search.</string>
     <string name="deaf_busy">The microphone is in use</string>
     <string name="deaf_busy_detail">A call or another app has it. Try again when that’s done.</string>
-    <string name="deaf_offline_detail">This phone needs the internet to write down what you say. You can still type.</string>
+    <string name="deaf_offline_detail">This phone needs the internet to write down what you say.</string>
     <string name="deaf_voice">Modemade Voice stopped writing</string>
     <string name="deaf_voice_detail">Some words may be missing. Try again, or turn it off in Settings.</string>
     <string name="deaf_failed">This phone isn’t writing down speech</string>
-    <string name="deaf_failed_detail">Its speech recognition didn’t answer, and may need the internet. You can still type.</string>
+    <string name="deaf_failed_detail">Its speech recognition didn’t answer, and may need the internet.</string>
     <string name="open_settings">Open settings</string>
     <string name="searching">Searching the web</string>
     <string name="reading">Reading %1$s</string>
@@ -96,6 +96,8 @@
 
     <!-- Why there is no answer -->
     <string name="offline">You’re offline</string>
+    <!-- Before what to do about it, when the question isn't in the field because another is being written there. -->
+    <string name="waiting">“%1$s” wasn’t answered. %2$s</string>
     <string name="offline_detail">Connect to the internet, then try again.</string>
     <string name="refused">%1$s didn’t accept your key</string>
     <string name="refused_detail">Check your key, then try again.</string>
@@ -126,7 +128,7 @@
     <string name="answers">Answers</string>
     <string name="wishes_title">Your instructions</string>
     <string name="wishes_none">Tone, length, units or language</string>
-    <string name="wishes_detail">Say how you want to be answered.</string>
+    <string name="wishes_detail">Say how you want to be answered. Sent along with each question.</string>
     <string name="wishes_label">Instructions</string>
     <string name="wishes_example">Keep it short. Use metric.</string>
     <string name="wishes_long">Keep it under 1,000 characters.</string>
