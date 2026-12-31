@@ -39,6 +39,14 @@ class ProvidersTest {
         assertEquals(emptyList<String>(), naming(words.joinToString("\n")))
     }
 
+    /** Two rules about when to search would leave it to chance which one wins. */
+    @Test fun oneRuleSaysWhenNotToSearch() {
+        val text = instructions(ZonedDateTime.now(), "", "")
+        assertEquals(1, Regex("without searching").findAll(text).count())
+        assertFalse("Skip searching" in text || "before answering anything" in text)
+        assertTrue("a photo or file the person added, already holds everything you need" in text)
+    }
+
     @Test fun theInstructionsNameTheDayAndKeepTheRulesOverAnyWish() {
         val text = instructions(ZonedDateTime.parse("2026-12-30T07:50:00-05:00[America/New_York]"), "- Cite well.", "Use metric.")
         assertTrue("Today is Wednesday, December 30, 2026. The local time is 07:50, time zone America/New_York." in text)
