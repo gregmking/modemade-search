@@ -32,8 +32,8 @@ class SearchActivity : ComponentActivity() {
     private var wasGone = false
     /** It opened something over itself, which Android would close along with it. */
     private var isCovered = false
-    /** It came over another panel that could be seen. */
-    private var isInPlace = false
+    /** Another panel is over it. What they share can't be shown by both: only one of them would hear that it was closed. */
+    private var isAway by mutableStateOf(false)
     /** There is nothing more to show, though Android takes a moment to put the window away. */
     private var isOver by mutableStateOf(false)
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -63,7 +63,7 @@ class SearchActivity : ComponentActivity() {
         }
         setContent {
             ModemadeTheme(SelectedSkin) {
-                if (!isOver) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
+                if (!isOver && !isAway) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -77,6 +77,9 @@ class SearchActivity : ComponentActivity() {
     }
 
     private val isSeen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    /** What the app holds isn't shown by another panel. */
+    private val isMine get() = app.panel.let { it == null || it === this }
 
     /** A different panel that can be seen. */
     private val other get() = app.panel?.takeIf { it !== this && it.isSeen }
@@ -96,7 +99,7 @@ class SearchActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (!app.ask.isOpen) app.forget()
         opened(intent)
-        if (wasGone && !isInPlace && other == null) app.arrive()
+        if (wasGone && other == null) app.arrive()
     }
 
     private fun opened(intent: Intent) {
@@ -113,6 +116,8 @@ class SearchActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Not any earlier: one that is under another panel is started again too, when that one is.
+        takeOver()
         // Also after Android asked about the microphone, which counts as leaving but never took the panel out of sight.
         isLeft = false
         wasGone = false
@@ -147,13 +152,17 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Android keeps a panel from the power button apart from one opened in any other way, so there can be one already.
-        val other = other
-        app.panel = this
-        isInPlace = other != null
-        // Not before there is something in its place.
-        if (other != null && !other.isCovered) window.decorView.doOnPreDraw { other.giveWay() }
         isLeft = false
+    }
+
+    /** Android keeps a panel from the power button apart from one opened in any other way, so there can be one already. */
+    private fun takeOver() {
+        val other = other
+        isAway = false
+        if (app.panel === this) return
+        app.panel = this
+        // Not before there is something in its place.
+        if (other != null) window.decorView.doOnPreDraw { if (app.panel === this) { if (other.isCovered) other.isAway = true else other.giveWay() } }
     }
 
     public override fun onUserLeaveHint() {
@@ -163,9 +172,8 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStop() {
         wasGone = true
-        isInPlace = false
         // All of it belongs to another panel by now.
-        if (app.panel !== this) {
+        if (!isMine) {
             super.onStop()
             if (isLeft && !isFinishing) finishAndRemoveTask()
             return
@@ -186,7 +194,7 @@ class SearchActivity : ComponentActivity() {
     private fun leave() {
         // What is ready for the next time would already come in here.
         isOver = true
-        if (app.panel === this) app.forget()
+        if (isMine) app.forget()
         finishAndRemoveTask()
     }
 

@@ -50,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
 
 private const val QUESTION = "When is the best night to see the Quadrantids?"
 
@@ -572,10 +573,28 @@ class AskPageTest {
         app.settings.listensFirst = true
         rule.runOnUiThread { assertFalse(first.heldAgain()) }
         assertFalse(app.listening.isActive)
-        ActivityScenario.launch(SearchActivity::class.java).use {
-            rule.waitForIdle()
-            assertFalse(first.isFinishing)
+        repeat(2) {
+            ActivityScenario.launch(SearchActivity::class.java).use { over ->
+                var second: SearchActivity? = null
+                over.onActivity { second = it }
+                rule.waitForIdle()
+                // Android starts it again too, when someone comes back to the one over it.
+                rule.runOnUiThread { for (step in listOf("onStop", "onStart")) ReflectionHelpers.callInstanceMethod<Unit>(first, step) }
+                rule.waitForIdle()
+                assertTrue(app.panel === second)
+                assertFalse(second!!.isFinishing)
+                rule.runOnUiThread { app.ask.close() }
+                // Closed by the one that shows it, and only that one.
+                until { second!!.isFinishing }
+                assertFalse(first.isFinishing)
+                assertTrue(app.session.turns.isEmpty())
+            }
         }
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        assertTrue(app.panel === first)
+        button(R.string.ask_hint).assertExists()
+        rule.runOnUiThread { app.ask.close() }
+        until { first.isFinishing }
     }
 
     @Test fun `asked for again while it closes, it stays and is empty`() {
