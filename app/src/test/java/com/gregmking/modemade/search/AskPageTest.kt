@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 import mockwebserver3.MockResponse
@@ -193,6 +195,43 @@ class AskPageTest {
         opened!!.moveToState(Lifecycle.State.CREATED)
         assertTrue(app.session.turns.isEmpty())
         assertTrue(app.ask.isOpen)
+    }
+
+    @Test fun `once it has closed, nothing comes in again until the next time`() {
+        open()
+        rule.waitForIdle()
+        assertEquals(1f, app.ask.entrance)
+        opened!!.onActivity { app.ask.close() }
+        until { app.ask.isOpen }
+        rule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        assertEquals(0f, app.ask.entrance)
+    }
+
+    @Test fun `something kept comes in like something new`() {
+        answered()
+        opened!!.onActivity { (it as SearchActivity).onUserLeaveHint() }
+        opened!!.close()
+        assertEquals(1f, app.ask.entrance)
+        rule.mainClock.autoAdvance = false
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        assertTrue(app.ask.entrance < 1f)
+        rule.mainClock.autoAdvance = true
+        until { app.ask.entrance == 1f }
+        rule.onNodeWithText(QUESTION).assertExists()
+    }
+
+    @Test fun `a page that stayed comes in anew when it is asked for, but not while it can be seen`() {
+        answered()
+        opened!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, SearchActivity.intent(app)) }
+        assertEquals(1f, app.ask.entrance)
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        rule.mainClock.autoAdvance = false
+        opened!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, SearchActivity.intent(app)) }
+        assertTrue(app.ask.entrance < 1f)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        rule.mainClock.autoAdvance = true
+        until { app.ask.entrance == 1f }
+        rule.onNodeWithText(QUESTION).assertExists()
     }
 
     @Test fun `an answer that breaks off stays, and can be asked for again`() {

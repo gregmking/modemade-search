@@ -26,6 +26,10 @@ class SearchActivity : ComponentActivity() {
     private var provider by mutableStateOf<Provider?>(null)
     /** Someone went elsewhere, rather than the phone or the panel itself. */
     private var isLeft = false
+    /** It went out of sight, and may be asked for again. */
+    private var wasGone = false
+    /** There is nothing more to show, though Android takes a moment to put the window away. */
+    private var isOver by mutableStateOf(false)
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         provider = app.provider
         if (it.resultCode == RESULT_OK) app.session.providerChanged()
@@ -44,10 +48,13 @@ class SearchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         provider = app.provider
         if (provider == null && savedInstanceState == null) openSettings(Place.Choice)
-        if (savedInstanceState == null) opened(intent)
+        if (savedInstanceState == null) {
+            opened(intent)
+            app.arrive()
+        }
         setContent {
             ModemadeTheme(SelectedSkin) {
-                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
+                if (!isOver) provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, app.speaking, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -55,6 +62,7 @@ class SearchActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         opened(intent)
+        if (wasGone) app.arrive()
     }
 
     private fun opened(intent: Intent) {
@@ -73,6 +81,7 @@ class SearchActivity : ComponentActivity() {
         super.onResume()
         // Also after Android asked about the microphone, which counts as leaving but never took the panel out of sight.
         isLeft = false
+        wasGone = false
         if (isToListen && provider != null && app.ask.isOpen) app.listen()
         isToListen = false
     }
@@ -100,6 +109,7 @@ class SearchActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        wasGone = true
         app.listening.cancel()
         if (!isChangingConfigurations) app.speaking.stop()
         // Whoever comes back may have something else in mind.
@@ -114,6 +124,8 @@ class SearchActivity : ComponentActivity() {
     private fun openSource(address: String) { app.leaving.isReading = openWeb(address) }
 
     private fun leave() {
+        // What is ready for the next time would already come in here.
+        isOver = true
         app.forget()
         finishAndRemoveTask()
     }
@@ -135,9 +147,10 @@ class SearchActivity : ComponentActivity() {
     internal companion object {
         private const val LONGEST_SHARED = 4000
 
-        /** As from the home screen: it comes back if it is still there. */
-        fun intent(context: Context) = Intent(context, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /** As from the home screen: it comes back if it is still there. Android would slide the whole window in, with what dims the app behind it, and the panel brings its own movement. */
+        fun intent(context: Context) = Intent(context, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
-        fun pending(context: Context): PendingIntent = PendingIntent.getActivity(context, 0, intent(context), PendingIntent.FLAG_IMMUTABLE)
+        /** Android would hand out number 0 as version 0.1.0 made it, without the flag that is new since. */
+        fun pending(context: Context): PendingIntent = PendingIntent.getActivity(context, 1, intent(context), PendingIntent.FLAG_IMMUTABLE)
     }
 }
