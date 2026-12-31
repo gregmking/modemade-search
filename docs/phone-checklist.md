@@ -63,7 +63,7 @@ What the automatic tests can't see. Go through it on a Pixel and on a Nothing ph
 
 - [ ] Listen reads the answer and the closer look, without site names or numbers, and the line moves with the words
 - [ ] Stop, leaving, talking and a new question each end it at once
-- [ ] Music pauses and goes on afterwards, and a call ends the reading
+- [ ] Music pauses and goes on afterwards, and a call ends the reading. A notification doesn't
 - [ ] An answer in another language is read in that language, if the phone has a voice for it
 - [ ] The screen stays on while it reads
 

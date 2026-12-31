@@ -102,9 +102,9 @@ internal class PhoneReader(private val context: Context) : Reader {
     private inner class Reading(private val pieces: List<String>, private val language: Locale?, private val hearer: Hearer) : UtteranceProgressListener(), AutoCloseable {
         private val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         private val audio = context.getSystemService(AudioManager::class.java)
-        // Other sound waits, and a call or whatever else is started ends it.
-        private val quiet = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(sound).setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener { if (it < 0) hearer.onEnd() }.build()
+        // Other sound waits, and a call or whatever else is started ends it. A notification doesn't.
+        private val quiet = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(sound)
+            .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS || it == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) hearer.onEnd() }.build()
         private val main = Handler(Looper.getMainLooper())
         private var isClosed = false
         // Where the engine can't even be reached, it answers before there is a speech to use.
