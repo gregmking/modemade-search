@@ -83,7 +83,11 @@ class AttachmentTest {
     private val other by lazy { Robolectric.setupContentProvider(OtherApp::class.java, "other") }
     private var opened: ActivityScenario<out ComponentActivity>? = null
 
-    @Before fun start() = app.server.start()
+    @Before fun start() {
+        app.server.start()
+        // The panel comes with its field, and without a question about the microphone.
+        app.settings.listensFirst = false
+    }
     @After fun stop() {
         opened?.close()
         app.server.close()

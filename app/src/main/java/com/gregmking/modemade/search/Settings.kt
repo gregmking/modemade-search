@@ -43,9 +43,9 @@ internal class Settings(context: Context, private val vault: Vault) {
         get() = prefs.getBoolean("tile", false)
         set(value) = prefs.edit().putBoolean("tile", value).apply()
 
-    /** Holding the power button opens Search listening, rather than with the keyboard. */
+    /** Holding the power button opens Search listening, rather than with the keyboard, unless someone wants it otherwise. */
     var listensFirst: Boolean
-        get() = prefs.getBoolean("listens", false)
+        get() = prefs.getBoolean("listens", true)
         set(value) = prefs.edit().putBoolean("listens", value).apply()
 
     /** Modemade Voice writes down what is said, in place of the phone's own recognizer, for as long as it can. */

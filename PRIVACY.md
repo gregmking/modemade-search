@@ -2,7 +2,7 @@
 
 Modemade Search has no account system, backend, ads, analytics or crash reporting.
 
-Android backup is disabled. It has four permissions: internet access, two that let a search you have left finish while the app is out of sight, and the microphone, which Android asks you about when you first want to talk.
+Android backup is disabled. It has four permissions: internet access, two that let a search you have left finish while the app is out of sight, and the microphone, which Android asks you about when you first tap the microphone or hold the power button.
 
 You choose who answers, Claude or Perplexity, and connect it with your own key. Each key is encrypted with a key from Android Keystore and kept in the app's private storage until you remove it. It is only ever sent to the company it belongs to: with each question, and once to check it. Search never turns to the other one by itself.
 
@@ -10,7 +10,7 @@ If you write instructions of your own in Settings, they are encrypted the same w
 
 If you make Search your phone's assistant, Android gives it a picture of the screen when you hold the power button. The picture stays on your phone, in memory only, unless you tap Add screen. Then it goes along with your question like any other photo. Otherwise it is erased when you send your question, close the panel or leave it. Android also passes on some details about the page you were on, such as its address. Search doesn't look at them. You can turn both off in Android's settings for the assistant.
 
-If you talk instead of typing, the speech recognition built into your phone writes down what you say. Search uses the one that works on the phone itself where there is one for your language. Otherwise it uses your phone's standard one, which may send what you say to the company that makes it, usually Google. Search shows when the microphone is on, keeps no sound, and turns the microphone off when you tap Stop or Search, when you leave, and after 2 minutes without a word. Nothing you say is sent as a question until you tap Search.
+Holding the power button starts listening right away, unless you choose the keyboard in Settings. If you talk instead of typing, the speech recognition built into your phone writes down what you say. Search uses the one that works on the phone itself where there is one for your language. Otherwise it uses your phone's standard one, which may send what you say to the company that makes it, usually Google. Search shows when the microphone is on, keeps no sound, and turns the microphone off when you tap Stop or Search, when you leave, and after 2 minutes without a word. Nothing you say is sent as a question until you tap Search.
 
 If you have Modemade Voice with its own Gemini key, you can turn on **Use Modemade Voice** in Settings. Search then sends what the microphone hears to that app on your phone, which passes it on to Google with your key and keeps none of it. Search checks that it is the real one, and never sees the key. If Voice can't be reached, your phone's own speech recognition takes over.
 
