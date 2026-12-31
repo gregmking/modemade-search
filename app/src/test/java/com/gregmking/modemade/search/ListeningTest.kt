@@ -213,10 +213,10 @@ class ListeningTest {
         assertEquals("Which", words)
     }
 
-    private fun startVoice() {
+    private fun startVoice(before: String = "") {
         app.settings.usesVoice = true
         ears.hasVoice = true
-        start()
+        start(before)
         assertNull(ears.last.onDevice)
     }
 
@@ -265,8 +265,8 @@ class ListeningTest {
         assertEquals(Deaf.Voice, listening.trouble)
         assertEquals("Which", words)
         assertFalse(listening.isActive || ears.isOn)
-        // The same if nothing comes back at all.
-        startVoice()
+        // The same if nothing comes back at all, also after something that was typed.
+        startVoice("Tell me")
         ears.sound()
         pass(0)
         listening.end(3000) { ends++ }

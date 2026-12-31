@@ -50,7 +50,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         private set
 
     private val main = Handler(Looper.getMainLooper())
-    private val giveUp = Runnable { if (way == Way.Voice && said.isEmpty() && saying.isEmpty()) fail(Deaf.Voice) else finished() }
+    private val giveUp = Runnable { if (way == Way.Voice && session?.hasWords == false) fail(Deaf.Voice) else finished() }
     private val nobody = Runnable { end(LAST_WORDS) }
     private val opening = Runnable { open() }
 
@@ -252,7 +252,8 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         @Volatile private var isLast = false
         @Volatile private var taken = 0
         private var mine: Thread? = null
-        @Volatile private var hasWords = false
+        @Volatile var hasWords = false
+            private set
         /** What Voice took before it wrote a word. */
         private val given = ArrayDeque<ByteArray>()
         private val began = SystemClock.uptimeMillis()
