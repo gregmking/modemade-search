@@ -52,7 +52,7 @@
     <string name="deaf_busy_detail">A call or another app has it. Try again when that’s done.</string>
     <string name="deaf_offline_detail">This phone needs the internet to write down what you say. You can still type.</string>
     <string name="deaf_failed">This phone isn’t writing down speech</string>
-    <string name="deaf_failed_detail">Its speech recognition didn’t answer. You can still type.</string>
+    <string name="deaf_failed_detail">Its speech recognition didn’t answer, and may need the internet. You can still type.</string>
     <string name="open_settings">Open settings</string>
     <string name="searching">Searching the web</string>
     <string name="reading">Reading %1$s</string>
