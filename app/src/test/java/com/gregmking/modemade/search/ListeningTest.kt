@@ -116,6 +116,37 @@ class ListeningTest {
         assertEquals("Which night", words)
     }
 
+    @Test fun `a slow recognizer gets time for its first words, even long after they were said`() {
+        start()
+        ears.sound()
+        pass(5000)
+        listening.end(3000) { ends++ }
+        assertEquals(0, ends)
+        ears.last.result("Which night")
+        until { ends == 1 || ears.last.isDone }
+        pass(3000)
+        assertEquals("Which night", words)
+        assertEquals(1, ends)
+        // There is nothing to wait for where nothing was said.
+        start()
+        ears.sound(loudness = 0f)
+        pass(5000)
+        listening.end(3000) { ends++ }
+        assertEquals(2, ends)
+    }
+
+    @Test fun `stopping between two goes doesn't turn the microphone on again`() {
+        app.settings.deafWays = setOf(Way.Private)
+        start()
+        assertNull(ears.last.sound)
+        ears.last.result("Which night")
+        val goes = ears.started.size
+        listening.end(3000) { ends++ }
+        assertEquals(1, ends)
+        pass(1000)
+        assertEquals(goes, ears.started.size)
+    }
+
     @Test fun `stopping while it is about to be sent only stops`() {
         start()
         ears.last.partly("Which")
@@ -133,10 +164,12 @@ class ListeningTest {
         pass(0)
         assertNull(ears.last.sound)
         assertFalse(ears.isOn)
-        assertEquals(setOf(Way.Private), app.settings.deafWays)
         ears.last.ready()
         assertTrue(listening.isOn)
+        // A call would have looked the same.
+        assertEquals(emptySet<Way>(), app.settings.deafWays)
         ears.last.result("Which night")
+        assertEquals(setOf(Way.Private), app.settings.deafWays)
         pass(300)
         assertEquals(3, ears.started.size)
         ears.last.partly("is best")

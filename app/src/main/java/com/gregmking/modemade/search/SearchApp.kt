@@ -48,7 +48,7 @@ open class SearchApp : Application() {
     internal var reading = Reading()
         private set
     internal val leaving by lazy { Leaving(this) }
-    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty() && attachments.list.isEmpty() && !attachments.isReading
+    internal val isEmpty get() = session.turns.isEmpty() && session.trouble == null && ask.field.text.isEmpty() && attachments.list.isEmpty() && !attachments.isReading && screen.picture == null
 
     override fun onCreate() {
         super.onCreate()

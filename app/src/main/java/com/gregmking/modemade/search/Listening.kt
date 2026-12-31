@@ -70,6 +70,10 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
     private var way = Way.Private
     /** Something louder than the room was heard since it started. */
     private var hasSound = false
+    /** There was a word since it started. */
+    private var hasWritten = false
+    /** Ways that seem to hear nothing. That is only certain once another way does: a call can take the sound from all of them. */
+    private val suspects = mutableSetOf<Way>()
     private var recognizer: Recognizer? = null
     private var session: Session? = null
     private var feeder: Thread? = null
@@ -90,6 +94,8 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         shrugs = 0
         loudest = 0f
         hasSound = false
+        hasWritten = false
+        suspects.clear()
         heard()
         sound.clear()
         isActive = true
@@ -109,15 +115,17 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
         microphone?.close()
         microphone = null
         main.removeCallbacks(nobody)
-        // Whoever stopped talking a while ago has nothing more to wait for.
+        // Whoever stopped talking a while ago has nothing more to wait for, unless a slow recognizer hasn't written any of it yet.
         // Voice goes over all of it once more, though.
         val isVoice = way == Way.Voice && hasSound
-        if (!isVoice && SystemClock.uptimeMillis() - lastHeard > QUIET) return finished()
+        val isOwed = isVoice || !hasWritten && (hasSound || !way.takesSound)
+        if (!isOwed && SystemClock.uptimeMillis() - lastHeard > QUIET) return finished()
         main.postDelayed(giveUp, if (isVoice) maxOf(patience, VOICE) else patience)
-        if (session != null) session?.finish() else {
+        if (session != null) session?.finish()
+        else if (way.takesSound) {
             main.removeCallbacks(opening)
             open()
-        }
+        } else finished() // One that listens by itself would turn the microphone on again.
     }
 
     /** At once, with the words there are. */
@@ -224,7 +232,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
     /** This recognizer pays no attention to what it is given. It can still listen by itself. */
     private fun deaf() {
         if (way == Way.Voice) return session?.voiceLost() ?: next()
-        settings.deafWays += way
+        suspects += way
         settle(saying)
         sound.clear()
         next()
@@ -238,6 +246,13 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
     }
 
     private fun show() = onWords(join(said, saying))
+
+    private fun wrote() {
+        hasWritten = true
+        if (suspects.isEmpty()) return
+        settings.deafWays += suspects
+        suspects.clear()
+    }
 
     private fun settle(words: String) {
         said = join(said, words)
@@ -332,6 +347,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             saying = words
             hasWords = true
             synchronized(given) { given.clear() }
+            wrote()
             shrugs = 0
             show()
         }
@@ -341,7 +357,9 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             failures = 0
             hasWords = true
             shrugs = 0
-            settle(words(segmentResults).ifEmpty { saying })
+            val words = words(segmentResults)
+            if (words.isNotEmpty()) wrote()
+            settle(words.ifEmpty { saying })
         }
 
         override fun onEndOfSegmentedSession() { if (isCurrent) over() }
@@ -353,6 +371,7 @@ internal class Listening(private val ears: Ears, private val settings: Settings)
             if (saying.isNotEmpty()) {
                 shrugs = 0
                 hasWords = true
+                wrote()
             }
             over()
         }
