@@ -90,6 +90,12 @@ Android can pause an app that is out of sight, which would cut a search short. `
 
 All of them open `SearchActivity`, which is `singleTask`, so an answer that is still kept comes back. The power button works through Android's choice of assistant. `AssistantService` holds that role, and `AssistantSession` opens the panel at once. Android hands over a picture of the screen a moment later, which `Screen` keeps in memory until it is added, or the question is sent, or the panel is left. There is none on a locked phone, over the panel itself, or where an app forbids screenshots. The service names no recognizer, since Android 12 and later don't use one. It declares `usesAssistData` because Android seems to take the picture only together with details of the page, which are ignored. That hasn't been checked on a phone. `SearchActivity` also answers `ACTION_ASSIST` itself, for whatever opens an assistant that way. Someone can choose for it to start listening at once. The other ways in always bring up the keyboard.
 
+## Reading aloud
+
+`Speaking` reads one answer at a time and never starts by itself. `aloud()` takes the marks and sources out of the text and cuts it into pieces. `PhoneReader` hands those to Android's text-to-speech, with the voice someone chose in Android's settings, unless the answer is in another language or that voice needs the internet. It is behind the small `Reader` interface, so another voice can take its place.
+
+Google's natural voices in ML Kit were left out. The kit [reports usage to Google](https://developers.google.com/ml-kit/android-data-disclosure), which doesn't fit an app without analytics, adds about 9 MB, and was still an alpha in December 2026.
+
 ## Skins
 
 The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
@@ -100,4 +106,4 @@ The installed build decides the skin. `app/src/material` (Pixel) and `app/src/no
 
 ## Tests
 
-`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. `FakeEars` stands in for the phone's microphone and recognizer. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).

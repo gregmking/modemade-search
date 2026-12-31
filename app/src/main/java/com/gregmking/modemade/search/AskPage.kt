@@ -42,6 +42,7 @@ import com.gregmking.modemade.design.api.AskAddition
 import com.gregmking.modemade.design.api.AskAlert
 import com.gregmking.modemade.design.api.AskAttachment
 import com.gregmking.modemade.design.api.AskListening
+import com.gregmking.modemade.design.api.AskReading
 import com.gregmking.modemade.design.api.AskWords
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.SourceGroup
@@ -78,9 +79,9 @@ internal class Reading {
     }
 }
 
-/** Asking, and what came of it. [provider] is the name of whoever was asked, [onTalk] starts [listening], and [onAdd] finds more [attachments], next to what is on the [screen]. */
+/** Asking, and what came of it. [provider] is the name of whoever was asked, [onTalk] starts [listening], and [onAdd] finds more [attachments], next to what is on the [screen]. An answer can be read aloud by [speaking]. */
 @Composable
-internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, attachments: Attachments, screen: Screen, provider: String, onTalk: () -> Unit, onAdd: (Kind) -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, attachments: Attachments, screen: Screen, speaking: Speaking, provider: String, onTalk: () -> Unit, onAdd: (Kind) -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
     val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
@@ -97,6 +98,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     fun deeper() {
         // It comes in where the keyboard is.
         focus.clearFocus()
+        speaking.stop()
         session.lookDeeper()
     }
     fun sendTyped() {
@@ -106,6 +108,8 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         state.field.clearText()
         attachments.forgetTrouble()
         screen.forget()
+        speaking.stop()
+        speaking.forgetTrouble()
         session.ask(question, attachments.take(), ::back)
     }
     /** Waits for what is still being read. */
@@ -116,6 +120,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     }
     fun again() {
         val waiting = session.waiting
+        speaking.stop()
         if (session.trouble == null) if (last?.first?.trouble != null) session.again() else session.lookDeeper()
         else if (waiting != null) session.ask(waiting.question, waiting.attachments, ::back)
         else send()
@@ -150,10 +155,10 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         else -> R.string.ask_these
     }
 
-    // The phone would turn its screen off while someone thinks.
+    // The phone would turn its screen off while someone thinks, or only listens.
     val view = LocalView.current
-    DisposableEffect(listening.isActive) {
-        view.keepScreenOn = listening.isActive
+    DisposableEffect(listening.isActive || speaking.turn != null) {
+        view.keepScreenOn = listening.isActive || speaking.turn != null
         onDispose { view.keepScreenOn = false }
     }
 
@@ -166,10 +171,10 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); screen.forget(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); screen.forget(); speaking.stop(); speaking.forgetTrouble(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = (unfit(attachments) ?: unseen(screen) ?: deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        alert = (unfit(attachments) ?: unseen(screen) ?: deaf(listening, ::talk) ?: mute(speaking) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
         attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
         offer = if (picture == null) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
         adding = AskAdding(stringResource(R.string.add_something), listOfNotNull(
@@ -182,6 +187,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             stringResource(if (listening.isOn || listening.isEnding) R.string.listening else R.string.listening_soon), if (listening.isOn) stringResource(R.string.start_talking) else "",
             LabeledAction(stringResource(R.string.ask_stop), { listening.end(Listening.LAST_WORDS) }), { listening.level }, listening.isOn, listening.isEnding,
         ),
+        reading = if (speaking.turn == null) null else AskReading(stringResource(R.string.reading_aloud), LabeledAction(stringResource(R.string.ask_stop), speaking::stop), { speaking.level }),
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) reading.list else read,
         sheet = if (last == null) null else ({
@@ -190,7 +196,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
+                        Found(turn, speaking, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
                     }
                 }
             }
@@ -236,6 +242,15 @@ private fun deaf(listening: Listening, onTalk: () -> Unit): AskAlert? {
     val act by rememberUpdatedState { if (why == Deaf.NotAllowed) context.openAppSettings() else onTalk() }
     val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(if (why == Deaf.NotAllowed) R.string.open_settings else R.string.try_again), {}))
     return remember(why) { words.copy(action = words.action.copy(onClick = { act() })) }
+}
+
+/** The phone has no voice, or none that works. */
+@Composable
+private fun mute(speaking: Speaking): AskAlert? {
+    if (!speaking.hasFailed) return null
+    val context = LocalContext.current
+    val words = AskAlert(stringResource(R.string.mute), stringResource(R.string.mute_detail), LabeledAction(stringResource(R.string.open_settings), { speaking.forgetTrouble(); context.openVoiceSettings() }))
+    return remember { words }
 }
 
 /** What went wrong, and what [provider] or the person can do about it. The same one for as long as it is about the same thing: a new one makes itself felt. */
@@ -284,7 +299,7 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
 
 /** With something [added] here or before, an answer may rest on that alone. [onDeeper] is there if this question can still be looked into. */
 @Composable
-private fun Found(turn: Turn, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
+private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
     val context = LocalContext.current
     val first = turn.first
     val closer = turn.closer
@@ -310,6 +325,7 @@ private fun Found(turn: Turn, added: Boolean, onDeeper: (() -> Unit)?, onSources
     AppAnswerActions(
         LabeledAction(stringResource(R.string.copy), { context.copy(text) }), stringResource(R.string.copied), LabeledAction(stringResource(R.string.share), { context.share(text) }),
         deeper = onDeeper?.takeIf { isWell && closer?.isWhole != true }?.let { LabeledAction(stringResource(R.string.deeper), it) },
+        listen = LabeledAction(stringResource(if (speaking.turn == turn) R.string.ask_stop else R.string.listen), { if (speaking.turn == turn) speaking.stop() else speaking.start(turn) }), isReading = speaking.turn == turn,
     )
 }
 
