@@ -3,6 +3,8 @@ package com.gregmking.modemade.search
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -99,7 +101,12 @@ internal class AttachmentReader(private val context: Context, private val pages:
         return Attachment(name, Kind.Text, data)
     }
 
-    private fun nameOf(from: Uri): String? = files.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }?.trim()?.ifEmpty { null }
+    private fun nameOf(from: Uri): String? = try {
+        files.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }?.trim()?.ifEmpty { null }
+    } catch (_: RuntimeException) {
+        // Not every app has names for its files. They can be read all the same.
+        null
+    }
 
     private fun bytes(from: Uri, room: Int): ByteArray = (files.openInputStream(from) ?: throw NotFit(Unfit.Unreadable)).use {
         val out = ByteArrayOutputStream()
@@ -125,10 +132,16 @@ internal class AttachmentReader(private val context: Context, private val pages:
             val long = maxOf(picture.width, picture.height)
             val fit = if (long <= LONGEST) picture else picture.scale((picture.width * LONGEST / long).coerceAtLeast(1), (picture.height * LONGEST / long).coerceAtLeast(1))
             val out = ByteArrayOutputStream()
-            if (!fit.compress(Bitmap.CompressFormat.JPEG, 88, out)) throw NotFit(Unfit.Unreadable)
+            if (!fit.onWhite().compress(Bitmap.CompressFormat.JPEG, 88, out)) throw NotFit(Unfit.Unreadable)
             return Attachment(name, Kind.Photo, out.toByteArray(), fit.small().asImageBitmap())
         }
     }
+}
+
+/** A JPEG has no see-through parts, and would make them as black as the text on them. */
+private fun Bitmap.onWhite(): Bitmap = if (!hasAlpha()) this else createBitmap(width, height).also {
+    it.eraseColor(Color.WHITE)
+    Canvas(it).drawBitmap(this, 0f, 0f, null)
 }
 
 /** For its chip. */
@@ -149,7 +162,7 @@ private fun pagesOf(data: ByteArray): Pages {
                 val first = pdf.openPage(0).use { page ->
                     val width = 160
                     createBitmap(width, (width * page.height / page.width.coerceAtLeast(1)).coerceIn(1, 4 * width)).also {
-                        it.eraseColor(android.graphics.Color.WHITE)
+                        it.eraseColor(Color.WHITE)
                         page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     }
                 }

@@ -3,14 +3,17 @@ package com.gregmking.modemade.search
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
+import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -47,12 +50,16 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Another app with files in it. */
 internal class OtherApp : ContentProvider() {
+    var isNameless = false
     val files = mutableMapOf<String, Pair<String?, ByteArray>>()
     fun put(name: String, type: String?, data: ByteArray): Uri = Uri.parse("content://other/${files.size}").also { files[it.path!!] = type to data; names[it.path!!] = name }
     private val names = mutableMapOf<String, String>()
     override fun onCreate() = true
     override fun getType(uri: Uri) = files[uri.path]?.first
-    override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, order: String?) = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { names[uri.path]?.let { addRow(arrayOf(it)) } }
+    override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, order: String?): Cursor {
+        require(!isNameless)
+        return MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { names[uri.path]?.let { addRow(arrayOf(it)) } }
+    }
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val data = files[uri.path]?.second ?: throw FileNotFoundException()
         val file = File.createTempFile("other", null, context!!.cacheDir).apply { writeBytes(data) }
@@ -104,6 +111,30 @@ class AttachmentTest {
         assertEquals(1568 to 392, picture.width to picture.height)
         assertEquals("image/jpeg", sent.type)
         assertTrue(sent.preview != null)
+    }
+
+    @Test fun `what can be seen through becomes white, and a file without a name is fine`() {
+        val clear = ByteArrayOutputStream().also { createBitmap(40, 40).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val from = other.put("a.png", "image/png", clear)
+        other.isNameless = true
+        read(from)
+        val sent = app.attachments.list.single()
+        assertEquals(text(R.string.photo), sent.name)
+        assertEquals(Color.WHITE, BitmapFactory.decodeByteArray(sent.data, 0, sent.data.size).getPixel(20, 20))
+    }
+
+    @Test fun `what is shared stays when the time for what was there before is up`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        rule.runOnUiThread { app.ask.field.setTextAndPlaceCursorAtEnd("Old") }
+        opened!!.onActivity { (it as SearchActivity).onUserLeaveHint() }
+        opened!!.close()
+        // Nothing of the app runs meanwhile, not even its timer.
+        SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 121_000)
+        val page = Robolectric.buildActivity(SearchActivity::class.java, Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "New"))
+        rule.runOnUiThread { page.create().start() }
+        assertEquals("New", app.ask.field.text.toString())
+        rule.runOnUiThread { page.stop().destroy() }
     }
 
     @Test fun `what can't go along says why`() {
