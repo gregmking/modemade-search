@@ -237,6 +237,7 @@ private fun deaf(listening: Listening, onTalk: () -> Unit): AskAlert? {
         Deaf.NotAllowed -> R.string.deaf_not_allowed to R.string.deaf_not_allowed_detail
         Deaf.Busy -> R.string.deaf_busy to R.string.deaf_busy_detail
         Deaf.Offline -> R.string.offline to R.string.deaf_offline_detail
+        Deaf.Voice -> R.string.deaf_voice to R.string.deaf_voice_detail
         Deaf.Failed -> R.string.deaf_failed to R.string.deaf_failed_detail
     }
     val act by rememberUpdatedState { if (why == Deaf.NotAllowed) context.openAppSettings() else onTalk() }

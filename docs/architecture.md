@@ -36,6 +36,8 @@ One app, two looks, no backend. A question goes from the phone straight to the p
 
 Recognizers differ, so there are four ways to use one, tried in this order: on the device or the standard one, each with our sound or with a microphone of its own. One that turns out not to read our sound is remembered until the phone gets an update. With its own microphone a recognizer may miss a word as it starts again.
 
+Someone who has Modemade Voice can turn it on in Settings, and it then comes before those four. `voiceApp()` finds its recognizer, which Voice hides until it has a key, and checks its certificate. The key stays there. Voice goes over everything once more at the end, so it gets up to 6 seconds for that. If it fails before it wrote a word, the phone's recognizer gets the same sound again. After that, the words stay and Search says that some may be missing.
+
 | What ends it | What happens |
 | --- | --- |
 | Search | The microphone goes off, the last words get up to 3 seconds, and the question is sent |

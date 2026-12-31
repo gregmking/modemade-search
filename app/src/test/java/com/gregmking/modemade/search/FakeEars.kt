@@ -13,6 +13,8 @@ internal class FakeEars : Ears {
     var isBusy = false
     /** Which recognizers there are, by whether they are on the device. */
     var kinds = setOf(true, false)
+    /** Whether Modemade Voice is there. */
+    var hasVoice = false
     /** Whether they listen to the sound they are given. */
     var takesSound = true
     /** All that was started, the latest last. */
@@ -31,7 +33,7 @@ internal class FakeEars : Ears {
         Pipe(null, it.sink())
     }
 
-    inner class Started(val onDevice: Boolean, val sound: Pipe?, private val listener: RecognitionListener) {
+    inner class Started(val onDevice: Boolean?, val sound: Pipe?, private val listener: RecognitionListener) {
         val heard = ByteArrayOutputStream()
         @Volatile var isDone = false
         var isFinished = false
@@ -51,7 +53,10 @@ internal class FakeEars : Ears {
         fun error(code: Int) = listener.onError(code)
     }
 
-    override fun recognizer(onDevice: Boolean) = if (onDevice !in kinds) null else object : Recognizer {
+    override fun recognizer(onDevice: Boolean) = if (onDevice in kinds) made(onDevice) else null
+    /** Neither on the device nor the standard one. */
+    override fun voice() = if (hasVoice) made(null) else null
+    private fun made(onDevice: Boolean?) = object : Recognizer {
         private var mine: Started? = null
         override fun start(sound: Pipe?, listener: RecognitionListener) { mine = Started(onDevice, sound, listener).also { started += it } }
         override fun finish() { mine?.isFinished = true }

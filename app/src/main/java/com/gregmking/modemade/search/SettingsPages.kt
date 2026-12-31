@@ -34,6 +34,7 @@ import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingIcon
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTextField
+import com.gregmking.modemade.design.api.AppToggle
 import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.GroupRow
@@ -81,7 +82,7 @@ internal fun SettingsPages(app: SearchApp, start: Place, onChanged: () -> Unit, 
                     onDone()
                 }
             }
-            Place.Settings -> SettingsPage(settings, app.provider?.name, wishes, { if (place == shown) place = it }, back)
+            Place.Settings -> SettingsPage(app, app.provider?.name, wishes, { if (place == shown) place = it }, back)
             Place.Wishes -> WishesPage(settings, wishes, { wishes = it }, back)
             Place.Providers -> ProvidersPage(app, onChanged, { if (place == shown) openKey(it) }, back)
             // Someone who connects the one they chose is done choosing.
@@ -93,18 +94,22 @@ internal fun SettingsPages(app: SearchApp, start: Place, onChanged: () -> Unit, 
 }
 
 @Composable
-private fun SettingsPage(settings: Settings, provider: String?, wishes: String?, go: (Place) -> Unit, onDone: () -> Unit) = AppPage(stringResource(R.string.settings_title), stringResource(R.string.back), onDone) {
+private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go: (Place) -> Unit, onDone: () -> Unit) = AppPage(stringResource(R.string.settings_title), stringResource(R.string.back), onDone) {
     val context = LocalContext.current
+    val settings = app.settings
     var isAssistant by remember { mutableStateOf(isAssistant(context)) }
     var hasWidget by remember { mutableStateOf(AskWidget.isPlaced(context)) }
     var hasTile by remember { mutableStateOf(settings.hasTile) }
     var listensFirst by remember { mutableStateOf(settings.listensFirst) }
     var isChoosing by remember { mutableStateOf(false) }
+    var hasVoice by remember { mutableStateOf(app.hasVoiceApp) }
+    var usesVoice by remember { mutableStateOf(settings.usesVoice) }
     // Each may have changed elsewhere in the meantime.
     LifecycleResumeEffect(Unit) {
         isAssistant = isAssistant(context)
         hasWidget = AskWidget.isPlaced(context)
         hasTile = settings.hasTile
+        hasVoice = app.hasVoiceApp
         onPauseOrDispose {}
     }
     AppSection(stringResource(R.string.answers))
@@ -125,6 +130,16 @@ private fun SettingsPage(settings: Settings, provider: String?, wishes: String?,
                 if (hasTile) null else ({ AskTile.add(context) { settings.hasTile = true; hasTile = true } }))
         },
     )
+    if (hasVoice) {
+        AppSection(stringResource(R.string.talking))
+        AppRowGroup({
+            fun use(on: Boolean) {
+                settings.usesVoice = on
+                usesVoice = on
+            }
+            AppToggle(stringResource(R.string.voice), usesVoice, ::use, detail = stringResource(R.string.voice_about), groupPosition = it, leading = { AppSettingIcon(UiSymbol.Mic, SettingTone.Accent) })
+        })
+    }
     AppSection(stringResource(R.string.privacy))
     AppRowGroup(
         { Setting(it, R.string.leaving, stringResource(R.string.leaving_about), UiSymbol.History, SettingTone.Green, onClick = null) },

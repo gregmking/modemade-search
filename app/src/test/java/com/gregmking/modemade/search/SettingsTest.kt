@@ -124,6 +124,21 @@ class SettingsTest {
         assertTrue(app.settings.listensFirst)
     }
 
+    @Test fun `Modemade Voice can be turned on only where it is ready`() {
+        open()
+        node(R.string.voice).assertDoesNotExist()
+        app.hasVoiceApp = true
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        opened!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        keep("settings-voice")
+        node(R.string.voice).performClick()
+        rule.waitForIdle()
+        assertTrue(app.settings.usesVoice)
+    }
+
+    @Test fun `a phone without Modemade Voice has none to offer`() = assertEquals(null, app.voiceApp())
+
     @Test fun `a tile that is there needs no adding`() {
         val tile = Robolectric.buildService(AskTile::class.java).create().get()
         tile.onTileAdded()

@@ -68,7 +68,7 @@ class ListeningTest {
         ears.last.segment("is best?")
         assertEquals("Which night is best?", words)
         assertEquals(1, ears.started.size)
-        assertTrue(ears.last.onDevice)
+        assertEquals(true, ears.last.onDevice)
     }
 
     @Test fun `nothing that is said while it starts again gets lost or out of order`() {
@@ -195,7 +195,7 @@ class ListeningTest {
         start()
         ears.sound(fill = 7)
         ears.last.error(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
-        assertFalse(ears.last.onDevice)
+        assertEquals(false, ears.last.onDevice)
         assertTrue(listening.isActive)
         assertEquals(emptySet<Way>(), app.settings.deafWays)
     }
@@ -244,6 +244,68 @@ class ListeningTest {
         assertFalse(ears.isOn || listening.isActive)
         assertNull(listening.trouble)
         assertEquals("Which", words)
+    }
+
+    private fun startVoice(before: String = "") {
+        app.settings.usesVoice = true
+        ears.hasVoice = true
+        start(before)
+        assertNull(ears.last.onDevice)
+    }
+
+    @Test fun `Modemade Voice writes only for whoever turned it on, and gets time for its last words`() {
+        ears.hasVoice = true
+        start()
+        assertEquals(true, ears.last.onDevice)
+        listening.cancel()
+        startVoice()
+        repeat(3) { ears.sound() }
+        pass(0)
+        ears.last.partly("um which night")
+        pass(5000)
+        listening.end(1000) { ends++ }
+        pass(5000)
+        assertEquals(0, ends)
+        ears.last.result("Which night?")
+        assertEquals("Which night?", words)
+        assertEquals(1, ends)
+    }
+
+    @Test fun `the phone's own recognizer hears everything that Voice couldn't write down`() {
+        startVoice()
+        for (i in 1..5) ears.sound(fill = i.toByte())
+        val voice = ears.last
+        until { voice.heard.size() == 5 * TENTH }
+        ears.sound(fill = 6)
+        voice.error(SpeechRecognizer.ERROR_SERVER)
+        ears.sound(fill = 7)
+        assertEquals(true, ears.last.onDevice)
+        until { ears.last.heard.size() == 7 * TENTH }
+        assertEquals((1..7).toList(), ears.last.heard.toByteArray().toList().chunked(TENTH).map { it.distinct().single().toInt() })
+        assertNull(listening.trouble)
+        assertEquals(emptySet<Way>(), app.settings.deafWays)
+        // It was taken away since.
+        listening.cancel()
+        ears.hasVoice = false
+        start()
+        assertEquals(true, ears.last.onDevice)
+    }
+
+    @Test fun `if Voice fails halfway, the words stay and it says so`() {
+        startVoice()
+        ears.last.partly("Which")
+        ears.last.error(SpeechRecognizer.ERROR_NETWORK)
+        assertEquals(Deaf.Voice, listening.trouble)
+        assertEquals("Which", words)
+        assertFalse(listening.isActive || ears.isOn)
+        // The same if nothing comes back at all, also after something that was typed.
+        startVoice("Tell me")
+        ears.sound()
+        pass(0)
+        listening.end(3000) { ends++ }
+        pass(7000)
+        assertEquals(Deaf.Voice, listening.trouble)
+        assertEquals(0, ends)
     }
 
     @Test fun `spaces, only where a language has them`() {
