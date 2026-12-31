@@ -45,8 +45,10 @@ class SearchActivity : ComponentActivity() {
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { app.listen() }
-    /** Whoever says no when the power button first asks goes on with the keyboard, then and from then on. */
-    private val microphoneFirst = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) app.listen() else app.settings.listensFirst = false }
+    /** Whoever says no when the power button first asks goes on with the keyboard, then and from then on. A question that was only closed, also by the power button itself, comes again. */
+    private val microphoneFirst = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) app.listen() else if (shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) app.settings.listensFirst = false
+    }
     private val photos = registerForActivityResult(PickPhotos) { app.attachments.read(it) }
     private val files = registerForActivityResult(PickFiles) { app.attachments.read(it) }
     /** The power button opened it, which is for talking unless someone chose otherwise. */

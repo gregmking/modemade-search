@@ -715,8 +715,8 @@ class AskPageTest {
         assertFalse(app.listening.isActive)
     }
 
-    /** Opened by the power button before the microphone is allowed, with what someone says to Android's question. */
-    private fun firstAsked(isAllowed: Boolean) {
+    /** Opened by the power button before the microphone is allowed, with what someone says to Android's question. Null closes it without an answer. */
+    private fun firstAsked(isAllowed: Boolean?) {
         app.connect()
         opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
         opened!!.onActivity {
@@ -725,7 +725,9 @@ class AskPageTest {
             assertFalse(app.listening.isActive)
             // What shows that it listens never stands still.
             rule.mainClock.autoAdvance = false
+            if (isAllowed == null) return@onActivity it.onRequestPermissionsResult(asked.requestCode, emptyArray(), intArrayOf())
             if (isAllowed) shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+            else shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO, true)
             val answer = if (isAllowed) android.content.pm.PackageManager.PERMISSION_GRANTED else android.content.pm.PackageManager.PERMISSION_DENIED
             it.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(answer))
         }
@@ -734,6 +736,12 @@ class AskPageTest {
     @Test fun `the first time, the power button asks about the microphone, and then it listens`() {
         firstAsked(isAllowed = true)
         assertTrue(app.listening.isActive)
+        assertTrue(app.settings.listensFirst)
+    }
+
+    @Test fun `a question about the microphone that is closed without an answer changes nothing`() {
+        firstAsked(isAllowed = null)
+        assertFalse(app.listening.isActive)
         assertTrue(app.settings.listensFirst)
     }
 
