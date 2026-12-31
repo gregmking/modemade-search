@@ -8,6 +8,8 @@ enum class Trouble {
     Offline, Key, Credit, Busy, Service,
     /** It won't answer this question. */
     Declined,
+    /** It couldn't do anything with what went along. */
+    Unread,
     /** The key works, but its account doesn't let it search the web. */
     NoSearch;
 

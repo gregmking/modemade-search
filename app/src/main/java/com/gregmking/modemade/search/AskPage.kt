@@ -234,13 +234,14 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
     // Where something can be done about it. Otherwise it can be tried again.
     val (label, place) = when (why) {
         Trouble.Key -> R.string.check_key to Place.Key
-        Trouble.Credit, Trouble.Declined -> R.string.change_provider to Place.Providers
+        Trouble.Credit, Trouble.Declined, Trouble.Unread -> R.string.change_provider to Place.Providers
         else -> R.string.try_again to null
     }
     val (title, detail) = when {
         why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
         why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
         why == Trouble.Declined -> R.string.declined to if (session.trouble == null) R.string.declined_answer else R.string.declined_detail
+        why == Trouble.Unread -> R.string.unread to if (session.trouble == null) R.string.unread_answer else R.string.unread_detail
         why == Trouble.NoSearch -> R.string.no_search to if (session.trouble == null) R.string.no_search_answer else R.string.no_search_detail
         session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
             Trouble.Offline -> R.string.not_deeper_offline

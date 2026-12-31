@@ -164,7 +164,8 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                 part.isWhole = true
                 if (part.blocks.isEmpty()) Trouble.Service else null
             } catch (e: IOException) {
-                Trouble.of(e)
+                // With nothing added, that isn't why.
+                Trouble.of(e).let { if (it == Trouble.Unread && talk.all { said -> said.attachments.isEmpty() }) Trouble.Service else it }
             }
             // An error can still come in after it was stopped or cleared, and is nobody's business then.
             ensureActive()
