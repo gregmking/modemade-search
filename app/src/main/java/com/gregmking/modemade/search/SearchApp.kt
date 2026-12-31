@@ -56,6 +56,9 @@ open class SearchApp : Application() {
         session.onIdle = { FinishService.stop(this) }
     }
 
+    /** The panel comes in anew, also with something kept from before. */
+    internal fun arrive() { ask = AppAskState(ask.field) }
+
     /** Writes what is said where it could be typed. */
     internal fun listen() {
         val field = ask.field

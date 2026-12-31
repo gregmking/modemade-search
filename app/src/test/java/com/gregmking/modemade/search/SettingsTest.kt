@@ -212,7 +212,10 @@ class SettingsTest {
             val widget = AskWidget.view(app, layout).apply(app, FrameLayout(app))
             val ask = widget.findViewById<View>(R.id.ask)
             ask.performClick()
-            assertEquals(SearchActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+            val started = shadowOf(app).nextStartedActivity
+            assertEquals(SearchActivity::class.java.name, started.component!!.className)
+            // The panel brings its own movement.
+            assertTrue(started.flags and Intent.FLAG_ACTIVITY_NO_ANIMATION != 0)
             val (wide, high) = (width * density).toInt() to (80 * density).toInt()
             widget.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY))
             widget.layout(0, 0, wide, high)
