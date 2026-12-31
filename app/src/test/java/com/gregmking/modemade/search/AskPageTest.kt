@@ -561,6 +561,38 @@ class AskPageTest {
         assertNull(app.panel)
     }
 
+    @Test fun `a panel under the photo picker stays there, though it can still be seen`() {
+        answered()
+        val first = app.panel!!
+        button(R.string.add_something).performClick()
+        rule.waitForIdle()
+        node(R.string.photos).performClick()
+        rule.waitForIdle()
+        opened!!.moveToState(Lifecycle.State.STARTED)
+        app.settings.listensFirst = true
+        rule.runOnUiThread { assertFalse(first.heldAgain()) }
+        assertFalse(app.listening.isActive)
+        ActivityScenario.launch(SearchActivity::class.java).use {
+            rule.waitForIdle()
+            assertFalse(first.isFinishing)
+        }
+    }
+
+    @Test fun `asked for again while it closes, it stays and is empty`() {
+        answered()
+        rule.mainClock.autoAdvance = false
+        opened!!.onActivity {
+            app.ask.close()
+            assertFalse((it as SearchActivity).heldAgain())
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, SearchActivity.intent(app))
+        }
+        rule.mainClock.autoAdvance = true
+        until { app.ask.entrance == 1f }
+        assertTrue(app.session.turns.isEmpty())
+        opened!!.onActivity { assertFalse(it.isFinishing) }
+        button(R.string.ask_hint).assertExists()
+    }
+
     @Test fun `a panel under a source stays there, and is the one again afterwards`() {
         answered()
         val first = app.panel!!

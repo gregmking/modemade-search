@@ -348,9 +348,19 @@ class AttachmentTest {
         assertFalse(app.listening.isActive)
         // What shows that it listens never stands still.
         rule.mainClock.autoAdvance = false
-        hold(null)
+        var hidden = 0
+        val session = object : AssistantSession(app) {
+            override fun onHide() {
+                super.onHide()
+                hidden++
+            }
+        }
+        rule.runOnUiThread { shadowOf(session).create(); session.show(null, 0); shadowOf(app.mainLooper).idle() }
         assertTrue(app.listening.isActive)
         assertEquals(1f, app.ask.entrance)
+        // Nothing is opened, and the power button is free again.
+        assertNull(shadowOf(session).lastAssistantActivityIntent)
+        assertEquals(1, hidden)
     }
 
     @Test fun `the power button is free again, whether or not a picture comes`() {

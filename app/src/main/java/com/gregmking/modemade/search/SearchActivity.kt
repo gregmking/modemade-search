@@ -30,6 +30,10 @@ class SearchActivity : ComponentActivity() {
     private var isLeft = false
     /** It went out of sight, and may be asked for again. */
     private var wasGone = false
+    /** It opened something over itself, which Android would close along with it. */
+    private var isCovered = false
+    /** It came over another panel that could be seen. */
+    private var isInPlace = false
     /** There is nothing more to show, though Android takes a moment to put the window away. */
     private var isOver by mutableStateOf(false)
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -55,7 +59,7 @@ class SearchActivity : ComponentActivity() {
             if (!app.ask.isOpen) app.forget()
             opened(intent)
             // What dims the app behind is there already, and shouldn't go and come again.
-            if (app.panel?.isSeen != true) app.arrive()
+            if (other == null) app.arrive()
         }
         setContent {
             ModemadeTheme(SelectedSkin) {
@@ -66,12 +70,16 @@ class SearchActivity : ComponentActivity() {
 
     /** The power button was held over it. There is nothing to open, and false if there is. */
     internal fun heldAgain(): Boolean {
-        if (!isSeen || isFinishing || !app.ask.isOpen) return false
+        // Under a photo picker or a question from Android it can be seen, but not used.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || isFinishing || !app.ask.isOpen) return false
         if (app.settings.listensFirst && provider != null) app.listen()
         return true
     }
 
     private val isSeen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    /** A different panel that can be seen. */
+    private val other get() = app.panel?.takeIf { it !== this && it.isSeen }
 
     /** Another panel shows the same in its place. */
     private fun giveWay() {
@@ -86,8 +94,9 @@ class SearchActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (!app.ask.isOpen) app.forget()
         opened(intent)
-        if (wasGone) app.arrive()
+        if (wasGone && !isInPlace && other == null) app.arrive()
     }
 
     private fun opened(intent: Intent) {
@@ -107,6 +116,7 @@ class SearchActivity : ComponentActivity() {
         // Also after Android asked about the microphone, which counts as leaving but never took the panel out of sight.
         isLeft = false
         wasGone = false
+        isCovered = false
         if (isToListen && provider != null && app.ask.isOpen) app.listen()
         isToListen = false
     }
@@ -121,15 +131,28 @@ class SearchActivity : ComponentActivity() {
         }
     }
 
-    private fun talk() = if (hasMicrophone(this)) app.listen() else microphone.launch(Manifest.permission.RECORD_AUDIO)
+    private fun talk() {
+        if (hasMicrophone(this)) return app.listen()
+        isCovered = true
+        microphone.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    /** Everything it opens comes through here, but not Android's question about the microphone. */
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+        isCovered = true
+    }
 
     override fun onStart() {
         super.onStart()
         // Android keeps a panel from the power button apart from one opened in any other way, so there can be one already.
-        val other = app.panel
+        val other = other
         app.panel = this
-        // Not before there is something in its place. One that is under a source or the settings stays there, because they would go with it.
-        if (other != null && other !== this && other.isSeen) window.decorView.doOnPreDraw { other.giveWay() }
+        isInPlace = other != null
+        // Not before there is something in its place.
+        if (other != null && !other.isCovered) window.decorView.doOnPreDraw { other.giveWay() }
         isLeft = false
     }
 
@@ -140,6 +163,7 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStop() {
         wasGone = true
+        isInPlace = false
         // All of it belongs to another panel by now.
         if (app.panel !== this) {
             super.onStop()
