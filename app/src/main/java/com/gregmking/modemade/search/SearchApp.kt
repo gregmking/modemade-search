@@ -56,6 +56,9 @@ open class SearchApp : Application() {
         session.onIdle = { FinishService.stop(this) }
     }
 
+    /** The one that was seen last, for as long as it is there. What the app holds is shown there. */
+    internal var panel: SearchActivity? = null
+
     /** The panel comes in anew, also with something kept from before. */
     internal fun arrive() { ask = AppAskState(ask.field) }
 

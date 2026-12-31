@@ -44,6 +44,12 @@ internal open class AssistantSession(context: Context) : VoiceInteractionSession
         val isUseful = !app.leaving.isInSight && !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
         val isOff = userDisabledShowContext and SHOW_WITH_SCREENSHOT != 0
         if (isUseful) app.screen.expect(isOff)
+        // Android would open a second one over it, and the keyboard would go and come again.
+        if (app.panel?.heldAgain() == true) {
+            main.removeCallbacks(over)
+            main.post(over)
+            return
+        }
         startAssistantActivity(Intent(SearchActivity.intent(context)).setAction(Intent.ACTION_ASSIST))
         hasOpened = true
         // In case no picture comes.

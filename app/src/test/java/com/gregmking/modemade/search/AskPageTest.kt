@@ -50,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
 
 private const val QUESTION = "When is the best night to see the Quadrantids?"
 
@@ -536,6 +537,96 @@ class AskPageTest {
         opened = ActivityScenario.launch(SearchActivity::class.java)
         waitFor(text(R.string.in_answer))
         assertEquals(place, app.reading.list.value)
+    }
+
+    @Test fun `a second panel takes the place of the first, with everything in it`() {
+        answered()
+        val first = app.panel!!
+        // What shows that it listens never stands still.
+        rule.mainClock.autoAdvance = false
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        ActivityScenario.launch<SearchActivity>(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)).use { second ->
+            // It was in sight, so nothing comes in again.
+            assertEquals(1f, app.ask.entrance)
+            rule.mainClock.advanceTimeBy(1500)
+            rule.waitForIdle()
+            assertTrue(first.isFinishing)
+            opened!!.close()
+            second.onActivity { assertFalse(it.isFinishing); assertTrue(app.panel === it) }
+            rule.onNodeWithText(QUESTION).assertExists()
+            assertEquals(1, app.session.turns.size)
+            // The first one going doesn't stop what was started in the second.
+            assertTrue(app.listening.isActive)
+        }
+        assertNull(app.panel)
+    }
+
+    @Test fun `a panel under the photo picker stays there, though it can still be seen`() {
+        answered()
+        val first = app.panel!!
+        button(R.string.add_something).performClick()
+        rule.waitForIdle()
+        node(R.string.photos).performClick()
+        rule.waitForIdle()
+        opened!!.moveToState(Lifecycle.State.STARTED)
+        app.settings.listensFirst = true
+        rule.runOnUiThread { assertFalse(first.heldAgain()) }
+        assertFalse(app.listening.isActive)
+        repeat(2) {
+            ActivityScenario.launch(SearchActivity::class.java).use { over ->
+                var second: SearchActivity? = null
+                over.onActivity { second = it }
+                rule.waitForIdle()
+                // Android starts it again too, when someone comes back to the one over it.
+                rule.runOnUiThread { for (step in listOf("onStop", "onStart")) ReflectionHelpers.callInstanceMethod<Unit>(first, step) }
+                rule.waitForIdle()
+                assertTrue(app.panel === second)
+                assertFalse(second!!.isFinishing)
+                rule.runOnUiThread { app.ask.close() }
+                // Closed by the one that shows it, and only that one.
+                until { second!!.isFinishing }
+                assertFalse(first.isFinishing)
+                assertTrue(app.session.turns.isEmpty())
+            }
+        }
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        assertTrue(app.panel === first)
+        button(R.string.ask_hint).assertExists()
+        rule.runOnUiThread { app.ask.close() }
+        until { first.isFinishing }
+    }
+
+    @Test fun `asked for again while it closes, it stays and is empty`() {
+        answered()
+        rule.mainClock.autoAdvance = false
+        opened!!.onActivity {
+            app.ask.close()
+            assertFalse((it as SearchActivity).heldAgain())
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, SearchActivity.intent(app))
+        }
+        rule.mainClock.autoAdvance = true
+        until { app.ask.entrance == 1f }
+        assertTrue(app.session.turns.isEmpty())
+        opened!!.onActivity { assertFalse(it.isFinishing) }
+        button(R.string.ask_hint).assertExists()
+    }
+
+    @Test fun `a panel under a source stays there, and is the one again afterwards`() {
+        answered()
+        val first = app.panel!!
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        ActivityScenario.launch<SearchActivity>(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)).use {
+            rule.waitForIdle()
+            assertFalse(first.isFinishing)
+            assertTrue(app.panel !== first)
+        }
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        assertTrue(app.panel === first)
+        rule.onNodeWithText(QUESTION).assertExists()
+        opened!!.onActivity { app.ask.close() }
+        until { first.isFinishing }
+        assertTrue(app.session.turns.isEmpty())
     }
 
     @Test fun `a page left by choice goes, and one under a source or a dark screen stays`() {
