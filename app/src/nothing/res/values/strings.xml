@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ask_note">Gone when you close it.</string>
+    <string name="ask_mark" translatable="false">\?</string>
     <!-- This look has the count beside the word. -->
     <plurals name="sites">
         <item quantity="one">Source</item>
