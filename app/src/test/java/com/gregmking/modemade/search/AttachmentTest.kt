@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.OpenableColumns
+import android.service.voice.VoiceInteractionSession
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -327,8 +328,39 @@ class AttachmentTest {
         rule.onRoot().captureToImage().asAndroidBitmap().keep("unseen")
         rule.onNodeWithText(text(R.string.open_settings)).performClick()
         rule.waitForIdle()
-        assertEquals(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS, started.action)
+        // It would close along with a panel that was left.
+        assertTrue(started.flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0)
         assertFalse(app.screen.isMissed)
+    }
+
+    @Test fun `the power button is free again, whether or not a picture comes`() {
+        app.connect()
+        var disabled = 0
+        var hidden = 0
+        val session = object : AssistantSession(app) {
+            override fun getUserDisabledShowContext() = disabled
+            override fun onHide() {
+                super.onHide()
+                hidden++
+            }
+        }
+        fun show() = session.show(null, 0)
+        rule.runOnUiThread { shadowOf(session).create(); show(); shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(1)) }
+        assertEquals(0, hidden)
+        rule.runOnUiThread { shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(3)) }
+        assertEquals(1, hidden)
+        disabled = VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        rule.runOnUiThread { show(); shadowOf(app.mainLooper).idle() }
+        assertEquals(2, hidden)
+        assertTrue(app.screen.isOff)
+        // Word that there is none comes first, from the second time on.
+        rule.runOnUiThread { session.onHandleScreenshot(null); shadowOf(app.mainLooper).idle() }
+        assertEquals(2, hidden)
+        rule.runOnUiThread { show(); shadowOf(app.mainLooper).idle() }
+        assertEquals(3, hidden)
+        assertEquals(3, shadowOf(session).assistantActivityIntents.size)
     }
 
     @Test fun `looking for a photo isn't leaving`() {
