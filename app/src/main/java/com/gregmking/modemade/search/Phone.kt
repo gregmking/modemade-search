@@ -26,11 +26,14 @@ internal fun Context.openWeb(address: String): Boolean = try {
 /** Where Android keeps its choice of assistant. Some phones only have the page above it. */
 internal fun Context.openAssistantSetting() {
     for (page in listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) try {
-        return startActivity(Intent(page))
+        return startActivity(Intent(page).comingBack())
     } catch (_: ActivityNotFoundException) {
         continue
     }
 }
+
+/** Where someone can allow what they turned down. */
+internal fun Context.openAppSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()).comingBack())
 
 /** Marked as private, so the phone doesn't show it as it is copied. */
 internal fun Context.copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(getString(R.string.product_name), text).apply {

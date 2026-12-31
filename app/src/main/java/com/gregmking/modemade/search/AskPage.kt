@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,6 +22,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import com.gregmking.modemade.design.api.AppSourceList
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppWorking
 import com.gregmking.modemade.design.api.AskAlert
+import com.gregmking.modemade.design.api.AskListening
 import com.gregmking.modemade.design.api.AskWords
 import com.gregmking.modemade.design.api.LabeledAction
 import com.gregmking.modemade.design.api.SourceGroup
@@ -71,9 +74,9 @@ internal class Reading {
     }
 }
 
-/** Asking, and what came of it. [provider] is the name of whoever was asked. */
+/** Asking, and what came of it. [provider] is the name of whoever was asked, and [onTalk] starts [listening]. */
 @Composable
-internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, provider: String, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
+internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSession, listening: Listening, provider: String, onTalk: () -> Unit, onSource: (String) -> Unit, onSettings: (Place) -> Unit, onClosed: () -> Unit) {
     val read = reading.scroll
     val turns = session.turns.toList()
     val last = turns.lastOrNull()
@@ -91,10 +94,15 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         focus.clearFocus()
         session.lookDeeper()
     }
-    fun send() {
+    fun sendTyped() {
         val question = state.field.text.toString()
         state.field.clearText()
         session.ask(question, ::back)
+    }
+    fun send() = listening.end(Listening.BEFORE_SENDING, ::sendTyped)
+    fun talk() {
+        focus.clearFocus()
+        onTalk()
     }
     fun again() {
         val waiting = session.waiting
@@ -126,6 +134,13 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         }
     }
 
+    // The phone would turn its screen off while someone thinks.
+    val view = LocalView.current
+    DisposableEffect(listening.isActive) {
+        view.keepScreenOn = listening.isActive
+        onDispose { view.keepScreenOn = false }
+    }
+
     AppAskOverlay(
         state,
         AskWords(
@@ -133,10 +148,15 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
-        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
+        onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = alert(session, provider, ::again, onSettings).takeIf { shown == null },
+        alert = (deaf(listening, ::talk) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        talk = LabeledAction(stringResource(R.string.talk), ::talk),
+        listening = if (!listening.isActive) null else AskListening(
+            stringResource(if (listening.isOn || listening.isEnding) R.string.listening else R.string.listening_soon), if (listening.isOn) stringResource(R.string.start_talking) else "",
+            LabeledAction(stringResource(R.string.ask_stop), { listening.end(Listening.LAST_WORDS) }), { listening.level }, listening.isOn, listening.isEnding,
+        ),
         settled = turns.size > 1 || last == null || !last.first.isWorking || last.first.blocks.isNotEmpty(),
         scroll = if (shown != null) reading.list else read,
         sheet = if (last == null) null else ({
@@ -151,6 +171,22 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
             }
         }),
     )
+}
+
+/** Why nobody is listening. */
+@Composable
+private fun deaf(listening: Listening, onTalk: () -> Unit): AskAlert? {
+    val why = listening.trouble ?: return null
+    val context = LocalContext.current
+    val (title, detail) = when (why) {
+        Deaf.NotAllowed -> R.string.deaf_not_allowed to R.string.deaf_not_allowed_detail
+        Deaf.Busy -> R.string.deaf_busy to R.string.deaf_busy_detail
+        Deaf.Offline -> R.string.offline to R.string.deaf_offline_detail
+        Deaf.Failed -> R.string.deaf_failed to R.string.deaf_failed_detail
+    }
+    val act by rememberUpdatedState { if (why == Deaf.NotAllowed) context.openAppSettings() else onTalk() }
+    val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(if (why == Deaf.NotAllowed) R.string.open_settings else R.string.try_again), {}))
+    return remember(why) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 
 /** What went wrong, and what [provider] or the person can do about it. The same one for as long as it is about the same thing: a new one makes itself felt. */

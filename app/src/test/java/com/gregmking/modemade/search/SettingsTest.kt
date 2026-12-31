@@ -103,16 +103,23 @@ class SettingsTest {
         assertEquals("", app.settings.wishes)
     }
 
-    @Test fun `the power button says On only for the phone's assistant`() {
+    @Test fun `the power button says how it starts only for the phone's assistant`() {
         open()
         rule.onNodeWithContentDescription("${text(R.string.set_up)}, ${text(R.string.power)}").performClick()
         assertEquals(Phone.ACTION_VOICE_INPUT_SETTINGS, shadowOf(app).nextStartedActivity.action)
-        node(R.string.on).assertDoesNotExist()
+        node(R.string.power_types).assertDoesNotExist()
         shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_ASSISTANT)
         opened!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
         opened!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         rule.waitForIdle()
-        node(R.string.on).assertExists()
+        node(R.string.power_types).assertExists()
+        // What it starts with can be chosen then, once the microphone is allowed.
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        node(R.string.power).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.power_listen)) == 1 }
+        node(R.string.power_listen).performClick()
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.power_listens)) == 1 }
+        assertTrue(app.settings.listensFirst)
     }
 
     @Test fun `a tile that is there needs no adding`() {

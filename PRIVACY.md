@@ -2,13 +2,15 @@
 
 Modemade Search has no account system, backend, ads, analytics or crash reporting.
 
-Android backup is disabled. It has three permissions: internet access, and two that let a search you have left finish while the app is out of sight.
+Android backup is disabled. It has four permissions: internet access, two that let a search you have left finish while the app is out of sight, and the microphone, which Android asks you about when you first want to talk.
 
 You choose who answers, Claude or Perplexity, and connect it with your own key. Each key is encrypted with a key from Android Keystore and kept in the app's private storage until you remove it. It is only ever sent to the company it belongs to: with each question, and once to check it. Search never turns to the other one by itself.
 
 If you write instructions of your own in Settings, they are encrypted the same way and sent along with each question.
 
 If you make Search your phone's assistant, holding the power button only opens it. It doesn't read what is on the screen.
+
+If you talk instead of typing, the speech recognition built into your phone writes down what you say. Search uses the one that works on the phone itself where there is one for your language. Otherwise it uses your phone's standard one, which may send what you say to the company that makes it, usually Google. Search shows when the microphone is on, keeps no sound, and turns the microphone off when you tap Stop or Search, when you leave, and after 2 minutes without a word. Nothing you say is sent as a question until you tap Search.
 
 Each question goes straight to the company you chose, Anthropic (`api.anthropic.com`) for Claude or Perplexity (`api.perplexity.ai`), together with the date, the time, your time zone, and what was asked and answered since the panel opened. If you change provider while an answer is open, a follow-up sends that conversation to the new one. On the phone, questions and answers live only in memory, and closing the panel erases them. If you leave without closing it, they are kept for 2 minutes, or up to 10 if you left to read one of the sources, so that you can come back to them. Then they are erased. Android may have paused the app by then, which can delay that by some minutes, but nothing older is ever shown. Text you copy or share leaves the app and is not erased. A source opens in your browser, which then handles it like any other page.
 

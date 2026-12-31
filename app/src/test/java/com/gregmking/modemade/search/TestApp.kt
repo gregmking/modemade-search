@@ -13,5 +13,7 @@ internal class TestApp : SearchApp() {
     val perplexity by lazy { Perplexity(base) }
     override val providers by lazy { listOf(claude, perplexity) }
 
+    override val ears = FakeEars()
+
     fun connect(provider: Provider = perplexity) = assertTrue(settings.saveKey(provider, "key") && settings.choose(provider))
 }

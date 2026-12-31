@@ -482,4 +482,75 @@ class AskPageTest {
         assertEquals(1, app.session.turns.size)
         assertEquals(place, app.reading.scroll.value)
     }
+
+    private fun openByPower() {
+        app.connect()
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
+    }
+    private fun said(words: String) { rule.runOnUiThread { app.ears.last.partly(words) }; rule.waitForIdle(); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+
+    /** Its line follows a voice and never rests. */
+    private fun listening(run: () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        openByPower()
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        run()
+    }
+
+    @Test fun `the power button opens it listening, and Search sends what was said`() = listening {
+        repeat(5) { rule.runOnUiThread { app.ears.sound() } }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
+        node(R.string.start_talking).assertIsDisplayed()
+        said(QUESTION)
+        keep("listening")
+        rule.onNodeWithText(QUESTION).assertIsDisplayed()
+        assertEquals(0, app.server.requestCount)
+        answers()
+        rule.runOnUiThread { app.ears.last.segment(QUESTION) }
+        rule.onNode(hasText(text(R.string.ask_send)) and hasClickAction()).performClick()
+        rule.runOnUiThread { app.ears.last.segmentsEnd() }
+        rule.mainClock.autoAdvance = true
+        waitForAnswer()
+        assertEquals(QUESTION, app.session.turns.single().question)
+        assertFalse(app.ears.isOn)
+    }
+
+    @Test fun `stop leaves the words to be edited, and leaving turns the microphone off`() = listening {
+        said("Which night")
+        rule.onNode(hasText(text(R.string.ask_stop)) and hasClickAction()).performClick()
+        rule.runOnUiThread { app.ears.last.result("Which night") }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals("Which night", app.ask.field.text.toString())
+        assertEquals(0, app.server.requestCount)
+        rule.mainClock.autoAdvance = false
+        button(R.string.talk).performClick()
+        rule.mainClock.advanceTimeBy(500)
+        assertTrue(app.listening.isActive)
+        said("is best")
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertFalse(app.listening.isActive || app.ears.isOn)
+        assertEquals("Which night is best", app.ask.field.text.toString())
+    }
+
+    @Test fun `any other way in opens it with the keyboard`() {
+        app.settings.listensFirst = true
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        open()
+        field.assertIsDisplayed()
+        assertFalse(app.listening.isActive)
+    }
+
+    @Test fun `a microphone that isn't there says so, over the field`() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        app.ears.isBusy = true
+        open()
+        button(R.string.talk).performClick()
+        waitFor(text(R.string.deaf_busy))
+        field.assertIsDisplayed()
+    }
 }
