@@ -47,7 +47,7 @@ class SearchActivity : ComponentActivity() {
         if (savedInstanceState == null) opened(intent)
         setContent {
             ModemadeTheme(SelectedSkin) {
-                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
+                provider?.let { key(app.ask) { AskPage(app.ask, app.reading, app.session, app.listening, app.attachments, app.screen, (app.asked ?: it).name, ::talk, ::add, ::openSource, ::openSettings, ::leave) } }
             }
         }
     }
@@ -101,6 +101,8 @@ class SearchActivity : ComponentActivity() {
 
     override fun onStop() {
         app.listening.cancel()
+        // Whoever comes back may have something else in mind.
+        if (!isChangingConfigurations && !app.leaving.isReading) app.screen.forget()
         // It was on its way out, and nobody will see the rest of that. Then there is nothing to keep either.
         if (!app.ask.isOpen && !isFinishing) leave()
         super.onStop()

@@ -1,5 +1,6 @@
 package com.gregmking.modemade.search
 
+import android.app.KeyguardManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.OpenableColumns
+import android.service.voice.VoiceInteractionSession
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -26,10 +28,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.graphics.createBitmap
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
+import java.time.Duration
 import mockwebserver3.MockResponse
 import org.json.JSONObject
 import org.junit.After
@@ -235,6 +239,128 @@ class AttachmentTest {
         rule.onNodeWithContentDescription(text(R.string.remove, "Notes.txt"), useUnmergedTree = true).performClick()
         rule.waitForIdle()
         assertTrue(names().isEmpty())
+    }
+
+    private fun hold(picture: Bitmap?) = rule.runOnUiThread {
+        val session = AssistantSession(app)
+        shadowOf(session).create()
+        session.onPrepareShow(null, 0)
+        session.onShow(null, 0)
+        val start = shadowOf(session).lastAssistantActivityIntent!!
+        assertEquals(Intent.ACTION_ASSIST, start.action)
+        assertEquals(SearchActivity::class.java.name, start.component!!.className)
+        // It comes when it comes.
+        if (opened == null) opened = ActivityScenario.launch(start)
+        session.onHandleScreenshot(picture)
+    }.also { rule.waitForIdle() }
+    private fun offers() = rule.onAllNodesWithText(text(R.string.add_screen)).fetchSemanticsNodes().size
+
+    @Test fun `what is on the screen goes along only if it is added`() {
+        app.connect()
+        hold(createBitmap(1080, 2400).apply { eraseColor(Color.rgb(224, 159, 107)) })
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen-offer")
+        assertTrue(names().isEmpty())
+        rule.onNodeWithText(text(R.string.add_screen)).performClick()
+        until { names().isNotEmpty() }
+        rule.waitForIdle()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("screen")
+        assertEquals(0, offers())
+        // Taken off, it can be added again.
+        rule.onNodeWithContentDescription(text(R.string.remove, text(R.string.your_screen)), useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.your_screen)).performClick()
+        until { names() == listOf(text(R.string.your_screen)) }
+        app.server.enqueue(MockResponse.Builder().body(recorded("first")).build())
+        rule.onNode(hasSetTextAction()).performTextInput("What is this?")
+        rule.onNodeWithContentDescription(text(R.string.ask_send)).performClick()
+        until { app.session.turns.isNotEmpty() && !app.session.isWorking }
+        assertEquals(1, app.session.turns.single().attachments.size)
+        assertNull(app.screen.picture)
+    }
+
+    @Test fun `a picture of the screen doesn't outlast the panel, or show it`() {
+        app.connect()
+        hold(createBitmap(10, 20))
+        assertEquals(1, offers())
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertNull(app.screen.picture)
+        // Too late.
+        app.screen.came(createBitmap(10, 20))
+        assertNull(app.screen.picture)
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        hold(createBitmap(10, 20))
+        assertEquals(0, offers())
+    }
+
+    @Test fun `a picture of the screen is erased in time where someone went to look for a photo and never came back`() {
+        app.connect()
+        hold(createBitmap(10, 20))
+        app.leaving.isReading = true
+        opened!!.moveToState(Lifecycle.State.CREATED)
+        assertTrue(app.screen.picture != null)
+        rule.runOnUiThread { shadowOf(app.mainLooper).idleFor(Duration.ofMinutes(10)) }
+        assertNull(app.screen.picture)
+    }
+
+    @Test fun `a locked phone, or an app that doesn't allow it, has nothing to offer`() {
+        app.connect()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        hold(createBitmap(10, 20))
+        assertEquals(0, offers())
+        rule.runOnUiThread { app.screen.expect(); app.screen.came(null) }
+        rule.waitForIdle()
+        assertEquals(0, offers())
+    }
+
+    @Test fun `where Android keeps the screen to itself, the menu says how to change that`() {
+        app.connect()
+        opened = ActivityScenario.launch(SearchActivity::class.java)
+        rule.runOnUiThread { app.screen.expect(isOff = true); app.screen.came(null) }
+        rule.waitForIdle()
+        assertEquals(0, offers())
+        rule.onNodeWithContentDescription(text(R.string.add_something)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.your_screen)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.unseen)).assertIsDisplayed()
+        rule.onRoot().captureToImage().asAndroidBitmap().keep("unseen")
+        rule.onNodeWithText(text(R.string.open_settings)).performClick()
+        rule.waitForIdle()
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS, started.action)
+        // It would close along with a panel that was left.
+        assertTrue(started.flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0)
+        assertFalse(app.screen.isMissed)
+    }
+
+    @Test fun `the power button is free again, whether or not a picture comes`() {
+        app.connect()
+        var disabled = 0
+        var hidden = 0
+        val session = object : AssistantSession(app) {
+            override fun getUserDisabledShowContext() = disabled
+            override fun onHide() {
+                super.onHide()
+                hidden++
+            }
+        }
+        fun show() = session.show(null, 0)
+        rule.runOnUiThread { shadowOf(session).create(); show(); shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(1)) }
+        assertEquals(0, hidden)
+        rule.runOnUiThread { shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(3)) }
+        assertEquals(1, hidden)
+        disabled = VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        rule.runOnUiThread { show(); shadowOf(app.mainLooper).idle() }
+        assertEquals(2, hidden)
+        assertTrue(app.screen.isOff)
+        // Word that there is none comes first, from the second time on.
+        rule.runOnUiThread { session.onHandleScreenshot(null); shadowOf(app.mainLooper).idle() }
+        assertEquals(2, hidden)
+        rule.runOnUiThread { show(); shadowOf(app.mainLooper).idle() }
+        assertEquals(3, hidden)
+        assertEquals(3, shadowOf(session).assistantActivityIntents.size)
     }
 
     @Test fun `looking for a photo isn't leaving`() {

@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.provider.Settings as Phone
+import android.service.voice.VoiceInteractionService
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -35,6 +36,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.xmlpull.v1.XmlPullParser
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -176,6 +178,17 @@ class SettingsTest {
         val found = app.packageManager.resolveActivity(Intent(Intent.ACTION_ASSIST).setPackage(app.packageName), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
         assertNotNull(found)
         assertEquals(SearchActivity::class.java.name, found!!.activityInfo.name)
+    }
+
+    @Test fun `Android finds everything an assistant needs`() {
+        val service = app.packageManager.queryIntentServices(Intent(VoiceInteractionService.SERVICE_INTERFACE).setPackage(app.packageName), android.content.pm.PackageManager.GET_META_DATA).single().serviceInfo
+        assertEquals(android.Manifest.permission.BIND_VOICE_INTERACTION, service.permission)
+        service.loadXmlMetaData(app.packageManager, VoiceInteractionService.SERVICE_META_DATA).use { xml ->
+            while (xml.next() != XmlPullParser.START_TAG) Unit
+            val android = "http://schemas.android.com/apk/res/android"
+            assertEquals(AssistantSessionService::class.java.name, xml.getAttributeValue(android, "sessionService"))
+            for (need in listOf("supportsAssist", "usesAssistScreenshots")) assertTrue(need, xml.getAttributeBooleanValue(android, need, false))
+        }
     }
 
     private fun drawWidget(name: String) {

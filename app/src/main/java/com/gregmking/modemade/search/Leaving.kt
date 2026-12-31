@@ -19,6 +19,7 @@ internal class Leaving(private val app: SearchApp) : Application.ActivityLifecyc
     var isReading = false
     /** How many of the app's pages can be seen. */
     private var here = 0
+    val isInSight get() = here > 0
     /** When time is up, by a clock that also runs while the phone sleeps. */
     private var until: Long? = null
     private val handler = Handler(app.mainLooper)
