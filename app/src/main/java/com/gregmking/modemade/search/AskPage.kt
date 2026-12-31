@@ -174,13 +174,13 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
         onSend = ::send, onSettings = { onSettings(Place.Settings) }, onNew = { listening.cancel(); listening.forgetTrouble(); attachments.clear(); screen.forget(); speaking.stop(); speaking.forgetTrouble(); session.clear(); reading.forget(); state.field.clearText() }, onClosed = onClosed,
         onStop = if (session.isWorking) session::stop else null,
         onBack = if (shown != null) reading::back else null,
-        alert = (unfit(attachments) ?: deaf(listening, ::talk) ?: mute(speaking) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
+        alert = (unfit(attachments) ?: unseen(screen) ?: deaf(listening, ::talk) ?: mute(speaking) ?: alert(session, provider, ::again, onSettings)).takeIf { shown == null },
         attachments = attachments.list.map { it.chip(LabeledAction(stringResource(R.string.remove, it.name), { attachments.remove(it) })) } + if (attachments.isReading) listOf(AskAttachment(stringResource(R.string.adding))) else emptyList(),
         offer = if (picture == null) null else AskAddition(stringResource(R.string.add_screen), UiSymbol.Screen, addScreen),
         adding = AskAdding(stringResource(R.string.add_something), listOfNotNull(
             AskAddition(stringResource(R.string.photos), UiSymbol.Photo) { onAdd(Kind.Photo) },
             AskAddition(stringResource(R.string.files), UiSymbol.File) { onAdd(Kind.Pdf) },
-            if (picture == null) null else AskAddition(stringResource(R.string.your_screen), UiSymbol.Screen, addScreen),
+            if (picture == null && !screen.isOff) null else AskAddition(stringResource(R.string.your_screen), UiSymbol.Screen, if (screen.isOff) ({ screen.isMissed = true }) else addScreen),
         )),
         talk = LabeledAction(stringResource(R.string.talk), ::talk),
         listening = if (!listening.isActive) null else AskListening(
@@ -196,7 +196,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, speaking, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
+                        Found(turn, speaking, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
                     }
                 }
             }
@@ -217,6 +217,15 @@ private fun unfit(attachments: Attachments): AskAlert? {
     }
     val words = AskAlert(stringResource(title), stringResource(detail), LabeledAction(stringResource(R.string.ok), attachments::forgetTrouble))
     return remember(attachments.trouble) { words }
+}
+
+/** Why there is no picture of the screen. */
+@Composable
+private fun unseen(screen: Screen): AskAlert? {
+    if (!screen.isMissed) return null
+    val context = LocalContext.current
+    val words = AskAlert(stringResource(R.string.unseen), stringResource(R.string.unseen_detail), LabeledAction(stringResource(R.string.open_settings), { screen.isMissed = false; context.openAssistantSetting() }))
+    return remember { words }
 }
 
 /** Why nobody is listening. */
@@ -254,13 +263,14 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
     // Where something can be done about it. Otherwise it can be tried again.
     val (label, place) = when (why) {
         Trouble.Key -> R.string.check_key to Place.Key
-        Trouble.Credit, Trouble.Declined -> R.string.change_provider to Place.Providers
+        Trouble.Credit, Trouble.Declined, Trouble.Unread -> R.string.change_provider to Place.Providers
         else -> R.string.try_again to null
     }
     val (title, detail) = when {
         why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
         why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
         why == Trouble.Declined -> R.string.declined to if (session.trouble == null) R.string.declined_answer else R.string.declined_detail
+        why == Trouble.Unread -> R.string.unread to if (session.trouble == null) R.string.unread_answer else R.string.unread_detail
         why == Trouble.NoSearch -> R.string.no_search to if (session.trouble == null) R.string.no_search_answer else R.string.no_search_detail
         session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
             Trouble.Offline -> R.string.not_deeper_offline
@@ -287,23 +297,25 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 
-/** [onDeeper] is there if this question can still be looked into. */
+/** With something [added] here or before, an answer may rest on that alone. [onDeeper] is there if this question can still be looked into. */
 @Composable
-private fun Found(turn: Turn, speaking: Speaking, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
+private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
     val context = LocalContext.current
     val first = turn.first
     val closer = turn.closer
     AppQuestion(turn.question, attachments = turn.attachments.map { it.chip() })
     if (first.blocks.isEmpty()) return AppSearching(stringResource(R.string.searching), reading(first))
-    AppAnswer(first.blocks, first.sources, sites(R.plurals.sites, first.sources.size), onSources, arriving = first.isWorking)
+    val restsOnAdded = added && first.cited.isEmpty()
+    val sources = if (restsOnAdded) emptyList() else first.sources
+    AppAnswer(first.blocks, sources, sites(R.plurals.sites, sources.size), onSources, arriving = first.isWorking)
     if (first.isWorking) return
-    if (first.sources.isEmpty()) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
+    if (sources.isEmpty() && !restsOnAdded) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
     if (closer != null) {
         val count = closer.pages.size
         if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
             if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
         val new = closer.sources
-        AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
+        AppAnswer(closer.blocks, new.ifEmpty { sources }, if (new.isEmpty()) sites(R.plurals.sites, sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
             sourceCount = turn.sources.size, arriving = closer.isWorking)
         if (closer.isWorking) return
     }

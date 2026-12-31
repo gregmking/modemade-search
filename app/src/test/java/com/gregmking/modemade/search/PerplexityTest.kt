@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** With answers recorded from Perplexity. */
 class PerplexityTest : ProviderTest() {
-    override fun at(base: String, client: OkHttpClient): Provider = Perplexity(base, client)
+    override fun at(base: String, client: OkHttpClient): Provider = Perplexity(base, client) { if (it.size == 2) listOf(byteArrayOf(5), byteArrayOf(6)) else throw IllegalStateException() }
     override val whole = recorded("first")
     private val end = "data: {\"type\":\"response.completed\"}\n\n"
 
@@ -49,6 +49,8 @@ class PerplexityTest : ProviderTest() {
         assertEquals(Trouble.Service, trouble())
         answer("data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"type\":\"token_rate_limit_exceeded\",\"code\":429}}}\n\n")
         assertEquals(Trouble.Busy, trouble())
+        answer("data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"invalid_request\",\"message\":\"invalid request\"}}}\n\n")
+        assertEquals(Trouble.Unread, trouble())
     }
 
     @Test fun pagesThatCannotBeOpenedAreLeftOut() {
@@ -67,9 +69,16 @@ class PerplexityTest : ProviderTest() {
         ask(talk = added)
         val content = sent().second.getJSONArray("input").objects.single().getJSONArray("content").objects
         assertEquals("data:image/jpeg;base64,AQI=", content[0].getString("image_url"))
-        assertEquals("a \"b\".pdf" to "AwQ=", content[1].getString("filename") to content[1].getString("file_data"))
-        assertEquals("c.txt:\n\nMilk", content[2].getString("text"))
-        assertEquals(listOf("input_image", "input_file", "input_text", "input_text"), content.map { it.getString("type") })
-        assertEquals("What is this?", content[3].getString("text"))
+        // A PDF as pictures of its pages.
+        assertTrue(content[1].getString("text").startsWith("a \"b\".pdf, a PDF. Its 2 pages"))
+        assertEquals(listOf("BQ==", "Bg=="), content.subList(2, 4).map { it.getString("image_url").substringAfter("base64,") })
+        assertEquals("c.txt:\n\nMilk", content[4].getString("text"))
+        assertEquals(listOf("input_image", "input_text", "input_image", "input_image", "input_text", "input_text"), content.map { it.getString("type") })
+        assertEquals("What is this?", content[5].getString("text"))
+    }
+
+    @Test fun aPdfThatCannotBeDrawnSaysSo() {
+        val torn = listOf(Said(true, "What is this?", listOf(Attachment("a.pdf", Kind.Pdf, byteArrayOf(1)))))
+        assertEquals(Trouble.Unread, try { ask(talk = torn); null } catch (e: Refused) { e.trouble })
     }
 }

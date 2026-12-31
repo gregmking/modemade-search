@@ -193,8 +193,9 @@ internal class Claude(base: String = "https://api.anthropic.com", client: OkHttp
                 "invalid_request_error" -> when {
                     message.startsWith("Your credit balance is too low") || message.startsWith("You have reached your specified") -> Trouble.Credit
                     message.lowercase().let { "web search" in it && "enabled" in it } -> Trouble.NoSearch
-                    else -> Trouble.Service
+                    else -> Trouble.Unread
                 }
+                "request_too_large" -> Trouble.Unread
                 else -> when (status) {
                     401, 403 -> Trouble.Key
                     402 -> Trouble.Credit

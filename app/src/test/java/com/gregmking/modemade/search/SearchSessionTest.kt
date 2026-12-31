@@ -261,6 +261,16 @@ class SearchSessionTest {
         assertNull(session.trouble)
     }
 
+    @Test fun whatCannotBeReadIsOnlyBlamedWhereSomethingWasAdded() {
+        ask()
+        ends(Refused(Trouble.Unread))
+        assertEquals(Trouble.Service, session.trouble)
+        session.ask("What is this?", listOf(Attachment("a.pdf", Kind.Pdf, byteArrayOf(1)))) { true }
+        scope.runCurrent()
+        ends(Refused(Trouble.Unread))
+        assertEquals(Trouble.Unread, session.trouble)
+    }
+
     @Test fun anotherKeyClearsWhatWasSaidOfTheLast() {
         ask()
         ends(Refused(Trouble.Key))
