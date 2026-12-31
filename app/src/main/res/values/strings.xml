@@ -9,7 +9,6 @@
 
     <!-- The panel -->
     <string name="ask_title">What’s the question?</string>
-    <string name="ask_note">Gone when you close it</string>
     <string name="ask_hint">Ask anything</string>
     <!-- On the widget two cells wide. -->
     <string name="ask">Ask</string>
@@ -55,11 +54,11 @@
     <string name="deaf_not_allowed_detail">Allow the microphone in Android’s settings to talk to Search.</string>
     <string name="deaf_busy">The microphone is in use</string>
     <string name="deaf_busy_detail">A call or another app has it. Try again when that’s done.</string>
-    <string name="deaf_offline_detail">This phone needs the internet to write down what you say. You can still type.</string>
+    <string name="deaf_offline_detail">This phone needs the internet to write down what you say.</string>
     <string name="deaf_voice">Modemade Voice stopped writing</string>
     <string name="deaf_voice_detail">Some words may be missing. Try again, or turn it off in Settings.</string>
     <string name="deaf_failed">This phone isn’t writing down speech</string>
-    <string name="deaf_failed_detail">Its speech recognition didn’t answer, and may need the internet. You can still type.</string>
+    <string name="deaf_failed_detail">Its speech recognition didn’t answer, and may need the internet.</string>
     <string name="open_settings">Open settings</string>
     <string name="searching">Searching the web</string>
     <string name="reading">Reading %1$s</string>
@@ -97,43 +96,39 @@
 
     <!-- Why there is no answer -->
     <string name="offline">You’re offline</string>
-    <string name="offline_detail">Your question is still here. Connect to the internet, then try again.</string>
+    <!-- Before what to do about it, when the question isn't in the field because another is being written there. -->
+    <string name="waiting">“%1$s” wasn’t answered. %2$s</string>
+    <string name="offline_detail">Connect to the internet, then try again.</string>
     <string name="refused">%1$s didn’t accept your key</string>
-    <string name="refused_detail">Your question is still here. Check your key, then try again.</string>
+    <string name="refused_detail">Check your key, then try again.</string>
     <string name="no_credit">No %1$s credit left</string>
-    <string name="no_credit_detail">Your question is still here. Add credit or use another provider, then try again.</string>
+    <string name="no_credit_detail">Add credit or use another provider, then try again.</string>
     <string name="check_key">Check your key</string>
     <string name="change_provider">Change provider</string>
     <string name="declined">%1$s declined this question</string>
-    <string name="declined_detail">Your question is still here. Try asking it another way, or use another provider.</string>
+    <string name="declined_detail">Try asking it another way, or use another provider.</string>
     <string name="unread">%1$s couldn’t read what you added</string>
-    <string name="unread_detail">Your question is still here. Take out what you added, or use another provider.</string>
+    <string name="unread_detail">Take out what you added, or use another provider.</string>
     <string name="no_search">This key can’t search the web</string>
-    <string name="no_search_detail">Your question is still here. Turn on web search in your %1$s API account, then try again.</string>
+    <string name="no_search_detail">Turn on web search in your %1$s API account, then try again.</string>
     <string name="busy">Too many questions at once</string>
-    <string name="busy_detail">Your question is still here. Wait a moment, then try again.</string>
+    <string name="busy_detail">Wait a moment, then try again.</string>
     <string name="service">%1$s isn’t answering</string>
-    <string name="service_detail">Your question is still here. Try again in a moment.</string>
+    <string name="service_detail">Try again in a moment.</string>
     <string name="unfinished">This answer is unfinished</string>
     <string name="unfinished_offline">The connection was lost. Connect to the internet, then try again.</string>
     <string name="unfinished_service">It stopped partway. Try again for the whole answer.</string>
 
-    <string name="refused_answer">The answer so far is still here. Check your key, then try again.</string>
-    <string name="no_credit_answer">The answer so far is still here. Add credit or use another provider, then try again.</string>
-    <string name="declined_answer">The answer so far is still here. Another provider may look further.</string>
-    <string name="unread_answer">The answer so far is still here. Another provider may be able to read it.</string>
-    <string name="no_search_answer">The answer so far is still here. Turn on web search in your %1$s API account, then try again.</string>
+    <string name="declined_answer">Another provider may look further.</string>
+    <string name="unread_answer">Another provider may be able to read it.</string>
     <string name="not_deeper">Couldn’t look deeper</string>
-    <string name="not_deeper_offline">Your answer is still here. Connect to the internet, then try again.</string>
-    <string name="not_deeper_busy">Your answer is still here. Wait a moment, then try again.</string>
-    <string name="not_deeper_service">Your answer is still here. Try again in a moment.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="answers">Answers</string>
     <string name="wishes_title">Your instructions</string>
     <string name="wishes_none">Tone, length, units or language</string>
-    <string name="wishes_detail">Say how you want to be answered. Search sends this along with each question.</string>
+    <string name="wishes_detail">Say how you want to be answered. Sent along with each question.</string>
     <string name="wishes_label">Instructions</string>
     <string name="wishes_example">Keep it short. Use metric.</string>
     <string name="wishes_long">Keep it under 1,000 characters.</string>
@@ -160,21 +155,17 @@
     <string name="tile">Quick Settings tile</string>
     <string name="tile_about">Ask from the top of the screen</string>
     <string name="tile_added">In Quick Settings</string>
-    <string name="privacy">Privacy and account</string>
-    <string name="leaving">When you leave</string>
-    <string name="leaving_about">Keep the answer for 2 minutes</string>
+    <string name="about">About</string>
     <string name="provider">Search provider</string>
     <string name="connected">Connected</string>
     <string name="not_connected">Not connected</string>
     <string name="licenses">Licenses</string>
-    <string name="licenses_about">Fonts and icons in this app</string>
 
     <!-- Who answers -->
     <string name="choice_title">Choose who answers</string>
     <string name="choice_detail">Search sends your questions to the company you choose, using your own key. You can change this later in Settings.</string>
     <string name="choice_saved">Key saved on this phone.</string>
-    <string name="provider_detail">Your next question goes to the company you choose.</string>
-    <string name="provider_detail_open">Your next question goes to the company you choose. If it follows up on the answer that’s open, that conversation goes along.</string>
+    <string name="provider_detail">If you follow up on the answer that’s open, that conversation goes to the company you choose.</string>
     <string name="saved_keys">Keys</string>
     <string name="saved_key">%1$s key</string>
     <string name="saved_key_about">Replace or remove</string>

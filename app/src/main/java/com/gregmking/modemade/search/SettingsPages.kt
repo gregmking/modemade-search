@@ -113,7 +113,10 @@ private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go:
         onPauseOrDispose {}
     }
     AppSection(stringResource(R.string.answers))
-    AppRowGroup({ Setting(it, R.string.wishes_title, wishes?.ifEmpty { stringResource(R.string.wishes_none) }.orEmpty(), UiSymbol.Edit, SettingTone.Warm) { go(Place.Wishes) } })
+    AppRowGroup(
+        { Setting(it, R.string.provider, provider ?: stringResource(R.string.not_connected), UiSymbol.Search, SettingTone.Accent) { go(Place.Providers) } },
+        { Setting(it, R.string.wishes_title, wishes?.ifEmpty { stringResource(R.string.wishes_none) }.orEmpty(), UiSymbol.Edit, SettingTone.Warm) { go(Place.Wishes) } },
+    )
     AppSection(stringResource(R.string.ways))
     AppRowGroup(
         {
@@ -140,12 +143,8 @@ private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go:
             AppToggle(stringResource(R.string.voice), usesVoice, ::use, detail = stringResource(R.string.voice_about), groupPosition = it, leading = { AppSettingIcon(UiSymbol.Mic, SettingTone.Accent) })
         })
     }
-    AppSection(stringResource(R.string.privacy))
-    AppRowGroup(
-        { Setting(it, R.string.leaving, stringResource(R.string.leaving_about), UiSymbol.History, SettingTone.Green, onClick = null) },
-        { Setting(it, R.string.provider, provider ?: stringResource(R.string.not_connected), UiSymbol.Search, SettingTone.Accent) { go(Place.Providers) } },
-        { Setting(it, R.string.licenses, stringResource(R.string.licenses_about), UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } },
-    )
+    AppSection(stringResource(R.string.about))
+    AppRowGroup({ Setting(it, R.string.licenses, null, UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } })
     if (isChoosing) PowerPanel(listensFirst, { settings.listensFirst = it; listensFirst = it }) { isChoosing = false }
 }
 
@@ -171,7 +170,7 @@ private fun PowerPanel(listensFirst: Boolean, onChange: (Boolean) -> Unit, onDon
 
 /** With an [act], what can be done about it has a button. Otherwise the whole row leads there, if anywhere. */
 @Composable
-private fun Setting(position: GroupPosition, name: Int, about: String, symbol: UiSymbol, tone: SettingTone, act: Int? = null, onClick: (() -> Unit)?) {
+private fun Setting(position: GroupPosition, name: Int, about: String?, symbol: UiSymbol, tone: SettingTone, act: Int? = null, onClick: (() -> Unit)?) {
     val title = stringResource(name)
     AppListRow(title, subtitle = about, leading = { AppSettingIcon(symbol, tone) }, groupPosition = position, onClick = onClick.takeIf { act == null },
         trailing = if (act == null || onClick == null) null else ({

@@ -167,7 +167,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
     AppAskOverlay(
         state,
         AskWords(
-            stringResource(R.string.ask_title), stringResource(R.string.ask_note), if (about != null) stringResource(about) else stringResource(R.string.ask_hint), stringResource(about ?: R.string.ask_follow_up),
+            stringResource(R.string.ask_title), if (about != null) stringResource(about) else stringResource(R.string.ask_hint), stringResource(about ?: R.string.ask_follow_up),
             stringResource(R.string.ask_send), stringResource(R.string.ask_stop), stringResource(R.string.ask_settings), stringResource(R.string.ask_close),
             stringResource(R.string.ask_new), stringResource(R.string.ask_back),
         ),
@@ -268,15 +268,15 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
         else -> R.string.try_again to null
     }
     val (title, detail) = when {
-        why == Trouble.Key -> R.string.refused to if (session.trouble == null) R.string.refused_answer else R.string.refused_detail
-        why == Trouble.Credit -> R.string.no_credit to if (session.trouble == null) R.string.no_credit_answer else R.string.no_credit_detail
+        why == Trouble.Key -> R.string.refused to R.string.refused_detail
+        why == Trouble.Credit -> R.string.no_credit to R.string.no_credit_detail
         why == Trouble.Declined -> R.string.declined to if (session.trouble == null) R.string.declined_answer else R.string.declined_detail
         why == Trouble.Unread -> R.string.unread to if (session.trouble == null) R.string.unread_answer else R.string.unread_detail
-        why == Trouble.NoSearch -> R.string.no_search to if (session.trouble == null) R.string.no_search_answer else R.string.no_search_detail
+        why == Trouble.NoSearch -> R.string.no_search to R.string.no_search_detail
         session.trouble == null && last?.first?.trouble == null && deeper != null -> R.string.not_deeper to when (why) {
-            Trouble.Offline -> R.string.not_deeper_offline
-            Trouble.Busy -> R.string.not_deeper_busy
-            else -> R.string.not_deeper_service
+            Trouble.Offline -> R.string.offline_detail
+            Trouble.Busy -> R.string.busy_detail
+            else -> R.string.service_detail
         }
         session.trouble == null -> R.string.unfinished to if (why == Trouble.Offline) R.string.unfinished_offline else R.string.unfinished_service
         why == Trouble.Offline -> R.string.offline to R.string.offline_detail
@@ -294,7 +294,10 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
             onAgain()
         }
     }
-    val words = AskAlert(stringResource(title, provider), stringResource(detail, provider), LabeledAction(stringResource(label), {}))
+    // Nobody sees which question this is about once another is in the field.
+    val waiting = session.waiting?.takeIf { session.trouble != null }?.question
+    val advice = stringResource(detail, provider)
+    val words = AskAlert(stringResource(title, provider), if (waiting == null) advice else stringResource(R.string.waiting, waiting, advice), LabeledAction(stringResource(label), {}))
     return remember(words.title, words.detail, words.action.label) { words.copy(action = words.action.copy(onClick = { act() })) }
 }
 

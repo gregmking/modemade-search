@@ -59,6 +59,7 @@ class ProviderPagesTest {
     private fun option(provider: Provider): SemanticsNodeInteraction = rule.onNode(hasText(provider.name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
     private fun until(isSo: () -> Boolean) = rule.waitUntil(10_000) { rule.waitForIdle(); isSo() }
     private fun waitFor(id: Int, vararg with: Any) = until { rule.onAllNodes(hasText(text(id, *with))).fetchSemanticsNodes().size == 1 }
+    private fun waitForProviders() = until { rule.onAllNodes(hasText(app.claude.name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes().size == 1 }
     private fun keep(name: String) { rule.waitForIdle(); rule.onRoot().captureToImage().asAndroidBitmap().keep(name) }
     private fun answers(body: String = "{}", code: Int = 200) = app.server.enqueue(MockResponse.Builder().code(code).body(body).build())
     private fun open(start: Place) { opened = ActivityScenario.launch<SettingsActivity>(SettingsActivity.intent(app, start)).apply { onActivity { page = it } }; rule.waitForIdle() }
@@ -122,21 +123,21 @@ class ProviderPagesTest {
         app.connect(app.perplexity)
         open(Place.Settings)
         node(R.string.provider).performScrollTo().performClick()
-        waitFor(R.string.provider_detail)
+        waitForProviders()
         option(app.perplexity).assertIsSelected()
         keep("provider-$look")
         // Someone who turns back has changed nothing.
         option(app.claude).performClick()
         waitFor(R.string.connect_title, "Claude")
         back()
-        waitFor(R.string.provider_detail)
+        waitForProviders()
         assertEquals(app.perplexity, app.provider)
         option(app.claude).performClick()
         waitFor(R.string.connect_title, "Claude")
         answers()
         rule.onNode(hasSetTextAction()).performTextInput("another")
         node(R.string.go_on).performClick()
-        waitFor(R.string.provider_detail)
+        waitForProviders()
         option(app.claude).assertIsSelected()
         assertEquals(app.claude, app.provider)
         keep("provider-both-$look")
@@ -170,7 +171,7 @@ class ProviderPagesTest {
         answers()
         rule.onNode(hasSetTextAction()).performTextInput("new")
         node(R.string.go_on).performClick()
-        waitFor(R.string.provider_detail)
+        waitForProviders()
         assertEquals("new", app.settings.key(app.claude))
         assertEquals(app.perplexity, app.provider)
     }
@@ -181,9 +182,9 @@ class ProviderPagesTest {
         rule.runOnUiThread { app.session.ask("When?") { true } }
         until { app.session.turns.singleOrNull()?.first?.isWhole == true }
         open(Place.Providers)
-        waitFor(R.string.provider_detail_open)
-        rule.runOnUiThread { app.session.clear() }
         waitFor(R.string.provider_detail)
+        rule.runOnUiThread { app.session.clear() }
+        until { rule.onAllNodes(hasText(text(R.string.provider_detail))).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun `without the key in use nobody answers, and nobody takes over`() {
@@ -197,7 +198,7 @@ class ProviderPagesTest {
         assertNull(app.provider)
         assertTrue(app.settings.hasKey(app.claude))
         back()
-        waitFor(R.string.provider_detail)
+        waitForProviders()
         app.providers.forEach { option(it).assertIsNotSelected() }
         back()
         // The panel asks for a choice again.

@@ -95,7 +95,7 @@ class SettingsTest {
         field.performTextReplacement("Answer in Dutch")
         node(R.string.save).assertIsEnabled().performClick()
         // The field on the page before has the same words until that page is gone.
-        waitFor { rule.onAllNodesWithTextCount(text(R.string.privacy)) == 1 && rule.onAllNodesWithTextCount("Answer in Dutch") == 1 }
+        waitFor { rule.onAllNodesWithTextCount(text(R.string.about)) == 1 && rule.onAllNodesWithTextCount("Answer in Dutch") == 1 }
         assertEquals("Answer in Dutch", app.settings.wishes)
         assertFalse("Dutch" in app.getSharedPreferences("search", 0).all.values.joinToString())
         node(R.string.wishes_title).performClick()
@@ -163,7 +163,7 @@ class SettingsTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         opened!!.onActivity { assertFalse(it.isFinishing) }
-        node(R.string.privacy).assertExists()
+        node(R.string.about).assertExists()
     }
 
     @Test fun `long instructions don't fill the page`() {
@@ -186,7 +186,7 @@ class SettingsTest {
         }
         opened!!.onActivity { (it as SettingsActivity).onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        node(R.string.privacy).assertExists()
+        node(R.string.about).assertExists()
     }
 
     @Test fun `the assistant key opens the panel`() {
