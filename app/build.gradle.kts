@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -42,12 +40,6 @@ baselineProfile {
 androidComponents.onVariants(androidComponents.selector().withBuildType("nonMinifiedRelease")) {
     it.sources.manifests.addStaticManifestFile("src/profile/AndroidManifest.xml")
     it.sources.kotlin?.addStaticSourceDirectory("src/profile/java")
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
