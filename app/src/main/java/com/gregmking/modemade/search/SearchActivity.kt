@@ -58,6 +58,8 @@ class SearchActivity : ComponentActivity() {
     }
 
     private fun opened(intent: Intent) {
+        // What is shared would be erased along with whatever is due to be.
+        app.leaving.check()
         isToListen = intent.action == Intent.ACTION_ASSIST && app.settings.listensFirst
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { app.attachments.read(listOf(it)) }
@@ -69,6 +71,8 @@ class SearchActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Also after Android asked about the microphone, which counts as leaving but never took the panel out of sight.
+        isLeft = false
         if (isToListen && provider != null && app.ask.isOpen) app.listen()
         isToListen = false
     }
