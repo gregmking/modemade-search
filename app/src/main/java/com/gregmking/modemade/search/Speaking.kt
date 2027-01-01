@@ -9,13 +9,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
-import android.view.textclassifier.TextClassificationManager
-import android.view.textclassifier.TextLanguage
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.gregmking.modemade.common.chooseVoice
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,18 +112,8 @@ internal class PhoneReader(private val context: Context) : Reader {
             if (audio.requestAudioFocus(quiet) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return hearer.onFailed()
             speech.setAudioAttributes(sound)
             speech.setOnUtteranceProgressListener(this)
-            choose()
+            speech.chooseVoice(language)
             for ((i, piece) in pieces.withIndex()) if (speech.speak(piece, TextToSpeech.QUEUE_ADD, null, "$i") != TextToSpeech.SUCCESS) return hearer.onFailed()
-        }
-
-        /** The voice someone chose, unless the answer is in another language, or that voice would send the answer away. */
-        private fun choose() {
-            val chosen: Voice? = speech.voice
-            if (language != null && chosen?.locale?.language != language.language && speech.isLanguageAvailable(language) >= TextToSpeech.LANG_AVAILABLE) speech.language = language
-            val now: Voice = speech.voice ?: return
-            if (now.isNetworkConnectionRequired) speech.voices.orEmpty()
-                .filter { !it.isNetworkConnectionRequired && it.locale.language == now.locale.language && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-                .maxWithOrNull(compareBy({ it.locale == now.locale }, { it.quality }))?.let { speech.voice = it }
         }
 
         override fun onStart(utteranceId: String) = hearer.onWord()
@@ -142,12 +130,4 @@ internal class PhoneReader(private val context: Context) : Reader {
             audio.abandonAudioFocusRequest(quiet)
         }
     }
-}
-
-/** What language it is in, worked out on the phone. Null if that isn't clear. Slow. */
-internal fun Context.languageOf(text: String): Locale? {
-    val found = getSystemService(TextClassificationManager::class.java).textClassifier.detectLanguage(TextLanguage.Request.Builder(text).build())
-    if (found.localeHypothesisCount == 0) return null
-    val best = found.getLocale(0)
-    return if (found.getConfidenceScore(best) < 0.7f) null else best.toLocale()
 }
