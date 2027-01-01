@@ -45,6 +45,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("nonMini
 dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
+    implementation("com.gregmking.modemade:common")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
