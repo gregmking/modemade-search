@@ -1,0 +1,47 @@
+event: response.created
+data: {"type": "response.created"}
+
+event: response.output_item.added
+data: {"type": "response.output_item.added", "item": {"type": "message"}}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": "Let me look."}
+
+event: response.output_item.done
+data: {"type": "response.output_item.done", "item": {"type": "message"}}
+
+event: response.output_item.added
+data: {"type": "response.output_item.added", "item": {"type": "web_search_call"}}
+
+event: response.output_item.done
+data: {"type": "response.output_item.done", "item": {"type": "web_search_call", "action": {"type": "search", "sources": [{"type": "url", "url": "https://woodlandnotes.example/autumn/why-leaves-turn"}, {"type": "url", "url": "https://leafreport.example/"}]}}}
+
+event: response.output_item.added
+data: {"type": "response.output_item.added", "item": {"type": "message"}}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": "Leaves stop making chlorophyll.\n\nThe green fades["}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": "[1]](https://woodland"}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": "notes.example/autumn/why-leaves-turn)[[2]]("}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": "https://treejournal.example/red_(leaf)"}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": ")."}
+
+event: response.output_text.delta
+data: {"type": "response.output_text.delta", "delta": " Cool nights help."}
+
+event: response.output_item.done
+data: {"type": "response.output_item.done", "item": {"type": "message", "content": [{"type": "output_text", "text": "", "annotations": [{"type": "url_citation", "title": "1", "url": "https://woodlandnotes.example/autumn/why-leaves-turn"}]}]}}
+
+event: response.completed
+data: {"type": "response.completed", "response": {"output": [{"type": "message", "content": [{"type": "output_text", "text": "", "annotations": [{"type": "url_citation", "title": "1", "url": "https://woodlandnotes.example/autumn/why-leaves-turn"}]}]}]}}
+
+data: [DONE]
+

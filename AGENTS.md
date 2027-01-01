@@ -1,11 +1,11 @@
 # Modemade Search agent guide
 
-Android search panel for the Modemade family. It opens over the app in use, sends a question to the provider its owner chose (Claude, OpenAI or Perplexity) with their own key, and shows the answer with its sources. There is no backend, no account and no history.
+Android search panel for the Modemade family. It opens over the app in use, sends a question to the provider its owner chose (Claude, Grok, OpenAI or Perplexity) with their own key, and shows the answer with its sources. There is no backend, no account and no history.
 
 ## Ownership
 
 - `app/src/main`: all behavior, shared by every skin. `app/src/material`, `app/src/nothing` and `app/src/oneui`: only what a skin supplies. Never fork behavior per skin.
-- `Claude`, `OpenAI` and `Perplexity`: everything that only one provider needs. The rest of the app works with any `Provider` and never names one (`ProvidersTest` checks it).
+- `Claude`, `Grok`, `OpenAI` and `Perplexity`: everything that only one provider needs. The rest of the app works with any `Provider` and never names one (`ProvidersTest` checks it).
 - `modemade-ui/` is a submodule pinned to a reviewed commit. Don't edit it here or follow a branch. Shared components are changed in their own repository.
 - The Nothing and One UI builds stay free of Material 3 (`checkSkinIsolation` checks it).
 - Never copy OEM assets, fonts or artwork.
