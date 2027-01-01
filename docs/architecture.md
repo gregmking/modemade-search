@@ -10,7 +10,7 @@ One app, three looks, no backend. A question goes from the phone straight to the
 | `SearchActivity`, `AskPage` | The panel, over whatever app is in use |
 | `SearchSession` | Questions, answers and closer looks, and what happens when one fails |
 | `Provider` | What every provider supplies: its name, where to get a key, a check of that key, and an answer as pages and text |
-| `Claude`, `OpenAI`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
+| `Claude`, `Grok`, `OpenAI`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
 | `Connection` | What providers share: sending, reading server-sent events, stopping, time limits, and one more try when told to wait a moment |
 | `Responses` | Reads the events of the Responses API, which more than one provider offers, and turns links that cite a page into marks |
 | `Citation` | Finds the links in a text that stand for a citation, also while it is still arriving |
@@ -77,6 +77,16 @@ It uses Anthropic's [Messages API](https://platform.claude.com/docs/en/build-wit
 - **A question Claude declines** may be taken by another Claude model in the same stream ([fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback), in beta).
 - **Some errors have no code**, only words: no credit, a spending limit, and web search being turned off. If those words change, Search says that Claude isn't answering.
 
+### Grok
+
+It uses SpaceXSI's [Responses API](https://docs.grok.com/developers/tools/web-search) with its web search, and `Responses` reads the events here too. Grok 4.7 gives the first answer at low effort in at most 3 rounds, and looks deeper at high effort in at most 10. A round can hold several searches.
+
+- **Citations** come as numbered links, and their only title is the number. So a source shows its address.
+- **A PDF** goes along as pictures of its pages. Grok reads one only from a public address, or after an upload that it would keep.
+- **A key** is checked where SpaceXSI also says whether it or its team is blocked.
+- **"Created with Grok"** stands under every answer that is shared, as its brand guidelines ask. It comes with the answer as `Found.Credit`, so it is right also after someone changes provider.
+- **Errors have no documented code** for an account without credit, so `Grok` goes by the words.
+
 ### OpenAI
 
 It uses the [Responses API](https://developers.openai.com/api/docs/guides/tools-web-search) with its web search. GPT-6.2 Sol gives the first answer at medium effort with at most 4 searches or pages opened, and looks deeper at high effort with at most 12. `Responses` reads the events.
@@ -120,4 +130,4 @@ The installed build decides the skin. `app/src/material` (Pixel), `app/src/nothi
 
 ## Tests
 
-`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's and OpenAI's are written after their documentation, not recorded. OpenAI's real answers were also tried once, with a first question, a follow-up, Look deeper, a photo and a PDF. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Those of the others are written after their documentation, not recorded. OpenAI's and Grok's real answers were also tried once, with a first question, a follow-up, Look deeper, a photo and a PDF. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).

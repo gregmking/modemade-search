@@ -96,10 +96,10 @@ internal class Connection(
         awaitClose { current.get()?.cancel() }
     }.buffer(Channel.UNLIMITED)
 
-    /** Whether [path] can be had with this [key]. If not, it fails. */
-    suspend fun check(path: String, key: String): Unit = runInterruptible(Dispatchers.IO) {
+    /** Whether [path] can be had with this [key], and [works] with what it says. If not, it fails. */
+    suspend fun check(path: String, key: String, works: (JSONObject) -> Boolean = { true }): Unit = runInterruptible(Dispatchers.IO) {
         try {
-            client.newCall(request(path, key).build()).answer().close()
+            client.newCall(request(path, key).build()).answer().use { if (!works(it.json())) throw Refused(Trouble.Key) }
         } catch (e: TooSoon) {
             throw e.cause
         }
@@ -122,13 +122,16 @@ internal class Connection(
     private fun Response.orThrow(): Response {
         if (isSuccessful) return this
         use {
-            val error = try { JSONObject(body.string()).optJSONObject("error") } catch (_: JSONException) { null }
-            val refused = Refused(trouble(code, error ?: JSONObject()))
+            val told = json()
+            // For some, the error is only words, and the rest stands beside it.
+            val refused = Refused(trouble(code, told.optJSONObject("error") ?: told))
             // One question a second is all some accounts get.
             val wait = header("Retry-After")?.toLongOrNull() ?: 1
             throw if (code in Passing && refused.trouble != Trouble.Credit && wait in 0..3) TooSoon(wait, refused) else refused
         }
     }
+
+    private fun Response.json() = try { JSONObject(body.string()) } catch (_: JSONException) { JSONObject() }
 
     /** Worth one more try after [wait] seconds. */
     private class TooSoon(val wait: Long, override val cause: Refused) : IOException(cause)

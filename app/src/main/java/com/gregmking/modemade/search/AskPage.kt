@@ -326,10 +326,12 @@ private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() 
         if (closer.isWorking) return
     }
     val text = (first.blocks + closer?.blocks.orEmpty()).asText()
+    val credits = listOfNotNull(first.credit, closer?.credit).distinct().map { stringResource(it) }
+    val shared = (listOf(text) + credits).joinToString("\n\n")
     // What went wrong has a button of its own, over the field.
     val isWell = first.trouble == null && turn.deeperTrouble == null && closer?.trouble == null
     AppAnswerActions(
-        LabeledAction(stringResource(R.string.copy), { context.copy(text) }), stringResource(R.string.copied), LabeledAction(stringResource(R.string.share), { context.share(text) }),
+        LabeledAction(stringResource(R.string.copy), { context.copy(text) }), stringResource(R.string.copied), LabeledAction(stringResource(R.string.share), { context.share(shared) }),
         deeper = onDeeper?.takeIf { isWell && closer?.isWhole != true }?.let { LabeledAction(stringResource(R.string.deeper), it) },
         listen = LabeledAction(stringResource(if (speaking.turn == turn) R.string.ask_stop else R.string.listen), { if (speaking.turn == turn) speaking.stop() else speaking.start(turn) }), isReading = speaking.turn == turn,
     )

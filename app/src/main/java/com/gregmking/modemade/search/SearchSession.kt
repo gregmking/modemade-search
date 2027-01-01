@@ -27,6 +27,9 @@ class Part internal constructor(private val lead: Boolean, private val before: (
     /** It came to its end, rather than being stopped or breaking off. */
     var isWhole by mutableStateOf(false)
         internal set
+    /** What has to stand under it wherever it is shared, if anything does. */
+    var credit by mutableStateOf<Int?>(null)
+        internal set
     /** Why it ended early, with what there was by then. */
     var trouble by mutableStateOf<Trouble?>(null)
         internal set
@@ -159,6 +162,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
                         is Found.Pages -> part.pages = (part.pages + it.pages).associateBy { page -> page.id }.values.toList()
                         is Found.Text -> part.text += it.text
                         is Found.Keep -> part.text = part.text.take(it.length)
+                        is Found.Credit -> part.credit = it.words
                     }
                 }
                 part.isWhole = true

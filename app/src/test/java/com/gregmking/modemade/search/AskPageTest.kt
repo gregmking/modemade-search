@@ -318,6 +318,35 @@ class AskPageTest {
         rule.onNodeWithText(sites(10)).assertExists()
     }
 
+    @Test fun `what has to stand under an answer is shared with it, also once someone else answers, and not copied`() {
+        app.connect(app.grok)
+        open(withKey = false)
+        answers(recorded("grok"))
+        ask()
+        waitForAnswer()
+        app.connect(app.claude)
+        copy.performScrollTo().performClick()
+        assertFalse("Grok" in app.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text)
+        rule.onNode(hasText(text(R.string.share)) or hasContentDescription(text(R.string.share))).performScrollTo().performClick()
+        val sent = shadowOf(app).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertTrue(sent.getStringExtra(Intent.EXTRA_TEXT)!!.endsWith("\n\nCreated with Grok"))
+    }
+
+    @Test fun `it is shared too when only the closer look is theirs`() {
+        open()
+        answers()
+        ask()
+        waitForAnswer()
+        app.connect(app.grok)
+        answers(recorded("grok"))
+        node(R.string.deeper).performScrollTo().performClick()
+        until { app.session.turns.last().closer?.isWhole == true }
+        rule.waitForIdle()
+        rule.onNode(hasText(text(R.string.share)) or hasContentDescription(text(R.string.share))).performScrollTo().performClick()
+        val sent = shadowOf(app).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertTrue(sent.getStringExtra(Intent.EXTRA_TEXT)!!.endsWith("\n\nCreated with Grok"))
+    }
+
     @Test fun `copied text is marked as private`() {
         open()
         answers()

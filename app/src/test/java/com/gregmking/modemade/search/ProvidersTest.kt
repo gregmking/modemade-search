@@ -18,7 +18,7 @@ class ProvidersTest {
         assertEquals(providers.sortedBy { it.name }, providers)
         assertEquals(providers.size, providers.map { it.id }.distinct().size)
         // Keys on phones are kept under these.
-        assertEquals(listOf("claude", "openai", "perplexity"), providers.map { it.id })
+        assertEquals(listOf("claude", "grok", "openai", "perplexity"), providers.map { it.id })
     }
 
     /** One that adds citations by itself would be told two things at once. */

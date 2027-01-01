@@ -34,6 +34,8 @@ abstract class ProviderTest {
     internal abstract fun at(base: String, client: OkHttpClient): Provider
     /** An answer from its start to its end. */
     protected abstract val whole: String
+    /** Where a key is checked. */
+    protected open val keyPath = "/v1/models"
 
     @Before fun start() = server.start()
     @After fun stop() = server.close()
@@ -103,7 +105,7 @@ abstract class ProviderTest {
         provider.check("key")
         val request = server.takeRequest()
         assertEquals("GET", request.method)
-        assertEquals("/v1/models", request.url.encodedPath)
+        assertEquals(keyPath, request.url.encodedPath)
         assertEquals("Bearer key", request.headers["Authorization"])
         answer("", 401)
         assertEquals(Trouble.Key, checking())

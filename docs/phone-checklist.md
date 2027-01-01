@@ -5,7 +5,7 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 ## First start
 
 - [ ] Launch: Choose who answers comes up without a jump, in light and dark, with nothing chosen
-- [ ] Choose Claude, connect it, and ask. Then the same with OpenAI and with Perplexity
+- [ ] Choose Claude, connect it, and ask. Then the same with Grok, OpenAI and Perplexity
 - [ ] Go back from connecting, or leave: the next launch starts at the choice
 - [ ] With a key from an earlier version, the choice says it is saved, and choosing it opens the panel
 - [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
@@ -20,7 +20,8 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 - [ ] Look deeper: the first answer stays put, and the closer look appears below it
 - [ ] A follow-up moves to the top, with its answer below it
 - [ ] Tap a citation, and one of two that stand side by side: each opens its own page, and the answer is there when you come back
-- [ ] Claude and OpenAI: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
+- [ ] Claude, Grok and OpenAI: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
+- [ ] Share an answer from Grok: “Created with Grok” stands under it. Copy leaves it out
 - [ ] No credit: it says so and leads to the providers
 - [ ] Stop, also before anything has arrived
 - [ ] Turn the phone, and change between light and dark, in the middle of an answer

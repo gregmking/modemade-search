@@ -10,9 +10,10 @@ internal class TestApp : SearchApp() {
     override val vault = Vault { KeyGenerator.getInstance("AES").generateKey() }
     private val base by lazy { server.url("").toString().trimEnd('/') }
     val claude by lazy { Claude(base) }
+    val grok by lazy { Grok(base) }
     val openai by lazy { OpenAI(base) }
     val perplexity by lazy { Perplexity(base) }
-    override val providers by lazy { listOf(claude, openai, perplexity) }
+    override val providers by lazy { listOf(claude, grok, openai, perplexity) }
 
     /** Robolectric can't read a PDF. */
     var pages: (ByteArray) -> Pages = { Pages(1, null) }

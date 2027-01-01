@@ -25,4 +25,6 @@ sealed interface Found {
     data class Text(val text: String) : Found
     /** Only this much of the text so far belongs to the answer. */
     data class Keep(val length: Int) : Found
+    /** What has to stand under this answer wherever it is shared, as a string resource. */
+    data class Credit(val words: Int) : Found
 }

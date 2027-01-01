@@ -2,7 +2,7 @@
 
 **Ask anything, get an answer, and leave nothing behind.**
 
-Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Claude, OpenAI or Perplexity API key.
+Modemade Search is a small search panel for Android. It opens over the app you are in, answers with sources from the web, and forgets it all when you close it. It is free and open source, and uses your own Claude, Grok, OpenAI or Perplexity API key.
 
 [![Latest release](https://img.shields.io/github/v/release/gregmking/modemade-search?style=flat-square&label=release&color=3DDC84)](https://github.com/gregmking/modemade-search/releases/latest) [![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square)](#get-the-app) [![MIT license](https://img.shields.io/badge/license-MIT-222222?style=flat-square)](LICENSE) [![Build status](https://github.com/gregmking/modemade-search/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gregmking/modemade-search/actions/workflows/ci.yml)
 
@@ -47,6 +47,7 @@ You can switch looks at any time by installing the other file over the one you h
 You choose who answers when you first open Search, and can change it later in Settings. Whoever it is, you need a key, and your account there is charged for each question:
 
 - **Claude:** a [Claude API key](https://platform.claude.com/keys/api-keys) that belongs to one workspace. The Claude Max plan includes [monthly API credit](https://support.claude.com/en/articles/17154008), which you claim on claude.ai first.
+- **Grok:** a [Grok API key](https://console.x.ai/team/default/api-keys). SpaceXSI offers this API for business use and bills it separately from a Grok subscription.
 - **OpenAI:** an [OpenAI API key](https://platform.openai.com/api-keys). ChatGPT Pro and Business include [monthly API credit](https://developers.openai.com/api/docs/guides/chatgpt-api-credits), which you claim in ChatGPT’s billing settings first.
 - **Perplexity:** a [Perplexity API key](https://console.perplexity.ai).
 
@@ -68,4 +69,4 @@ This needs JDK 21 and Android SDK 37.2. `material` is the Pixel look. The [contr
 
 [Music](https://github.com/gregmking/modemade-music) · [Podcasts](https://github.com/gregmking/modemade-podcasts) · [Voice](https://github.com/gregmking/modemade-voice) · [Shared design system](https://github.com/gregmking/modemade-ui)
 
-[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Anthropic, Google, Nothing, OpenAI or Perplexity.
+[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · Not affiliated with Anthropic, Google, Nothing, OpenAI, Perplexity or SpaceXSI.
