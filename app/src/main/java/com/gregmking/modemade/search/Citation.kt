@@ -35,6 +35,8 @@ internal fun citationAt(text: String, at: Int): Citation? {
                 if (link == null) return Citation(links, last, isOpen = true, isHalf = isHalf(text, i, end))
                 // Words in brackets, rather than where something is from.
                 if (!link.isName) return null
+                // Nobody means that many. Each is then read by itself.
+                if (links.size == LINKS) return null
                 links += link
                 last = end
                 i = end
@@ -82,7 +84,9 @@ private fun linkAt(text: String, at: Int): Pair<Link?, Int>? {
     i = text.pastSpace(i)
     if (text.getOrNull(i) == '"') {
         val end = text.indexOf('"', i + 1)
-        if (end < 0) return more.takeIf { text.length - i <= LABEL && text.indexOf('\n', i) < 0 }
+        val title = text.substring(i, if (end < 0) text.length else end)
+        if (title.length > LABEL || '\n' in title) return null
+        if (end < 0) return more
         i = text.pastSpace(end + 1)
     }
     return when (text.getOrNull(i)) {
@@ -104,4 +108,5 @@ private val Number = Regex("""\[\d{1,3}]""")
 private val Schemes = listOf("https://", "http://")
 /** Longer than any that were meant as one. */
 private const val LABEL = 300
+private const val LINKS = 20
 private const val ADDRESS = 2000

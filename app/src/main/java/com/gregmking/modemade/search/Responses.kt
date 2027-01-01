@@ -15,13 +15,14 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
     /** How many marks opened the code that the text is in, if it is in any. Only a fence, on a line of its own, goes on over the next lines. */
     private var code = 0
     private var isFence = false
+    /** Still on the line that the fence opened on. */
+    private var isOpening = false
     /** Nothing but space on this line yet. */
     private var isBlank = true
     /** A mark came last. */
     private var isCited = false
     /** The marks that came last, with no words since. */
     private var last = emptyList<String>()
-    private var isSpaced = false
     private var hasSearched = false
     /** How much was passed on, and how much of that is sure to stay. */
     private var length = 0
@@ -115,7 +116,8 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
                 if (code == 0) {
                     code = run
                     isFence = run >= 3 && isBlank
-                } else if (if (isFence) isBlank && run >= code else run == code) code = 0
+                    isOpening = isFence
+                } else if (if (isFence && !isOpening) isBlank && run >= code else run == code) code = 0
                 isBlank = false
                 at += run
                 continue
@@ -123,6 +125,7 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
             if (all[at] == '\n') {
                 if (!isFence) code = 0
                 isBlank = true
+                isOpening = false
             }
             // Without a search there is nothing to cite, only links.
             val cited = if (code == 0 && hasSearched && (all[at] == '(' || all[at] == '[')) citationAt(all, at) else null
@@ -155,6 +158,8 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
             from = at
             if (cited.isOpen && isCut) return
         }
+        // A space after a mark waits too: the next one may be for the same page, and is left out with it.
+        if (!isEnd && last.isNotEmpty() && all.substring(from, at).isGap) at = from
         pass(all.substring(from, at))
         held = all.substring(at)
     }
@@ -166,14 +171,7 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
         // Right after a mark, brackets would be read as its address.
         val said = if (isCited && text[0] == '(') " $text" else text
         isCited = false
-        if (said.isGap) {
-            // One space is enough where a mark was left out.
-            if (last.isNotEmpty() && isSpaced) return
-            isSpaced = true
-        } else {
-            last = emptyList()
-            isSpaced = false
-        }
+        if (!said.isGap) last = emptyList()
         found(Found.Text(said))
         length += said.length
     }

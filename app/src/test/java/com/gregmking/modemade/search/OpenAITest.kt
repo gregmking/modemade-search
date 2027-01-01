@@ -52,6 +52,10 @@ class OpenAITest : ProviderTest() {
         both("So[web:1] (or not).", "So[[1]](https://a.example)(or not).")
         both("So [web:1].", "So ([a.example](https://news.a.example/x)).")
         both("So [web:1] [web:2], yes[web:1].\n\n[web:1]", "So [[1]](https://a.example) [[1]](https://a.example) [[2]](https://b.example), yes[[1]](https://a.example).\n\n[[1]](https://a.example)")
+        both("So [web:1], yes", "So [[1]](https://a.example) [[1]](https://a.example), yes")
+        both("So [web:1]  \nNext", "So [[1]](https://a.example)  \nNext")
+        "[it](https://a.example/x \"${"a".repeat(400)}\")".let { both(it, it) }
+        both("(" + "[web:1]" + ")", "(" + "[a.example](https://a.example/x) ".repeat(25).trim() + ")")
         both("See the [PDF] guide[web:1].", "See [the [PDF] guide](https://a.example/x).")
         both("A (b) [c] [d](e) (", "A (b) [c] [d](e) (")
         both("[](int a, int b) sorts [web:1].", "[](int a, int b) sorts ([a.example](https://a.example/x)).")
@@ -60,6 +64,7 @@ class OpenAITest : ProviderTest() {
     @Test fun aLinkInCodeIsCode() {
         both("Write `[text](https://a.example)`, 5` long\nIt is [web:1]", "Write `[text](https://a.example)`, 5` long\nIt is ([a.example](https://a.example))")
         both("Type ``` to start.\n\nMore [web:1].", "Type ``` to start.\n\nMore ([b.example](https://b.example/y)).")
+        both("```adb devices```\n\nA [web:1].\n\n```\ncode\n```\n\nB [web:1].", "```adb devices```\n\nA ([a.example](https://a.example/x)).\n\n```\ncode\n```\n\nB ([a.example](https://a.example/x)).")
         both("````\n[t](https://a.example)\n`````\nIt is [web:1]", "````\n[t](https://a.example)\n`````\nIt is [a.example](https://a.example)")
         both("```\n[t](https://a.example)\n```\nIt is [web:1]", "```\n[t](https://a.example)\n```\nIt is [a.example](https://a.example)")
     }
