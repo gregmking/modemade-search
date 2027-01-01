@@ -197,7 +197,7 @@ internal fun AskPage(state: AppAskState, reading: Reading, session: SearchSessio
                 key(turn) {
                     val room = if (i > 0 && turn == last) with(LocalDensity.current) { read.viewportSize.toDp() } else 0.dp
                     Column(Modifier.heightIn(min = room).padding(top = if (i > 0) 32.dp else 0.dp).onPlaced { if (turn == last) top = turn to it.positionInParent().y.toInt() }) {
-                        Found(turn, speaking, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }) { reading.open(turn) }
+                        Found(turn, speaking, turns.take(i + 1).any { it.attachments.isNotEmpty() }, ::deeper.takeIf { turn == last && !session.isWorking }, { reading.open(turn) }, onSource)
                     }
                 }
             }
@@ -304,15 +304,16 @@ private fun alert(session: SearchSession, provider: String, onAgain: () -> Unit,
 
 /** With something [added] here or before, an answer may rest on that alone. [onDeeper] is there if this question can still be looked into. */
 @Composable
-private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit) {
+private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() -> Unit)?, onSources: () -> Unit, onSource: (String) -> Unit) {
     val context = LocalContext.current
     val first = turn.first
     val closer = turn.closer
+    val open = stringResource(R.string.open)
     AppQuestion(turn.question, attachments = turn.attachments.map { it.chip() })
     if (first.blocks.isEmpty()) return AppSearching(stringResource(R.string.searching), reading(first))
     val restsOnAdded = added && first.cited.isEmpty()
     val sources = if (restsOnAdded) emptyList() else first.sources
-    AppAnswer(first.blocks, sources, sites(R.plurals.sites, sources.size), onSources, arriving = first.isWorking)
+    AppAnswer(first.blocks, sources, sites(R.plurals.sites, sources.size), onSources, open, { onSource(it.url) }, arriving = first.isWorking)
     if (first.isWorking) return
     if (sources.isEmpty() && !restsOnAdded) AppText(stringResource(R.string.no_sources), Modifier.padding(top = 12.dp), TextRole.Supporting, TextTone.Secondary)
     if (closer != null) {
@@ -320,7 +321,7 @@ private fun Found(turn: Turn, speaking: Speaking, added: Boolean, onDeeper: (() 
         if (closer.blocks.isEmpty()) return AppWorking(stringResource(R.string.deeper_working), reading(closer),
             if (count == 0) stringResource(R.string.searching) else pluralStringResource(R.plurals.found, count, count), count)
         val new = closer.sources
-        AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, title = stringResource(R.string.closer),
+        AppAnswer(closer.blocks, new.ifEmpty { first.sources }, if (new.isEmpty()) sites(R.plurals.sites, first.sources.size) else sites(R.plurals.more_sites, new.size), onSources, open, { onSource(it.url) }, title = stringResource(R.string.closer),
             sourceCount = if (restsOnAdded && closer.cited.isEmpty()) 0 else turn.sources.size, arriving = closer.isWorking)
         if (closer.isWorking) return
     }
