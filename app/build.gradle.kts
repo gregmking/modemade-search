@@ -18,7 +18,7 @@ android {
     testOptions {
         unitTests.all {
             it.maxParallelForks = 2
-            val skin = if ("Nothing" in it.name) "nothing" else "material"
+            val skin = android.productFlavors.first { skin -> skin.name in it.name.lowercase() }.name
             it.systemProperty("skin", skin)
             // The drawn screens come back with a cached result.
             val screens = layout.buildDirectory.dir("screens/$skin")
