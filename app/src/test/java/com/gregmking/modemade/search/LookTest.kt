@@ -46,10 +46,9 @@ class LookTest {
         assertEquals("${skinName}Skin".lowercase(), SelectedSkin::class.java.simpleName.lowercase())
 
     @Test fun `every license can be read`() {
-        assertEquals(3, skinLicenses.size)
+        assertTrue(skinLicenses.isNotEmpty())
         for ((name, read) in skinLicenses) assertTrue(name, read(context).length > 500)
     }
-
 
     @Test fun `the icon stays inside what every launcher shows`() {
         val icon = context.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable

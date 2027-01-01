@@ -4,10 +4,10 @@ Android search panel for the Modemade family. It opens over the app in use, send
 
 ## Ownership
 
-- `app/src/main`: all behavior, shared by both skins. `app/src/material` and `app/src/nothing`: only what a skin supplies. Never fork behavior per skin.
+- `app/src/main`: all behavior, shared by every skin. `app/src/material`, `app/src/nothing` and `app/src/oneui`: only what a skin supplies. Never fork behavior per skin.
 - `Claude` and `Perplexity`: everything that only one provider needs. The rest of the app works with any `Provider` and never names one (`ProvidersTest` checks it).
 - `modemade-ui/` is a submodule pinned to a reviewed commit. Don't edit it here or follow a branch. Shared components are changed in their own repository.
-- The Nothing build stays free of Material 3 (`checkSkinIsolation` checks it).
+- The Nothing and One UI builds stay free of Material 3 (`checkSkinIsolation` checks it).
 - Never copy OEM assets, fonts or artwork.
 
 Read [PRIVACY.md](PRIVACY.md) before changing data handling, and [docs/architecture.md](docs/architecture.md) for how the parts fit together. What needs a phone goes on the [checklist](docs/phone-checklist.md).
@@ -17,9 +17,9 @@ Read [PRIVACY.md](PRIVACY.md) before changing data handling, and [docs/architect
 JDK 21 and the Android SDK from `modemade-ui/build-logic`; `gradlew.bat` on Windows.
 
 ```sh
-./gradlew :app:lintMaterialDebug :app:lintNothingDebug
-./gradlew :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest
-./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug
+./gradlew :app:lintMaterialDebug :app:lintNothingDebug :app:lintOneuiDebug
+./gradlew :app:testMaterialDebugUnitTest :app:testNothingDebugUnitTest :app:testOneuiDebugUnitTest
+./gradlew :app:assembleMaterialDebug :app:assembleNothingDebug :app:assembleOneuiDebug
 ./gradlew :app:checkSkinIsolation --no-configuration-cache
 ```
 

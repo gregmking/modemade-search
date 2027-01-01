@@ -682,12 +682,49 @@ class AskPageTest {
         assertEquals(0, app.server.requestCount)
         answers()
         rule.runOnUiThread { app.ears.last.segment(QUESTION) }
-        rule.onNode(hasText(text(R.string.ask_send)) and hasClickAction()).performClick()
+        rule.onNode((hasText(text(R.string.ask_send)) or hasContentDescription(text(R.string.ask_send))) and hasClickAction()).performClick()
         rule.runOnUiThread { app.ears.last.segmentsEnd() }
         rule.mainClock.autoAdvance = true
         waitForAnswer()
         assertEquals(QUESTION, app.session.turns.single().question)
         assertFalse(app.ears.isOn)
+    }
+
+    /** What the widget's microphone sends. */
+    private fun tapped(): Intent { SearchActivity.pendingTalk(app).send(); return shadowOf(app).nextStartedActivity }
+
+    @Test fun `the microphone on the widget always means talking, and turning the phone doesn't start it again`() {
+        app.settings.listensFirst = false
+        app.connect()
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        rule.mainClock.autoAdvance = false
+        opened = ActivityScenario.launch(tapped())
+        pass()
+        assertTrue(app.listening.isActive)
+        assertFalse(app.settings.listensFirst)
+        rule.runOnUiThread { app.listening.end(0) }
+        opened!!.recreate()
+        pass()
+        assertFalse(app.listening.isOn)
+    }
+
+    @Test fun `over an answer that is still there, the widget's microphone listens for a follow-up`() {
+        app.settings.listensFirst = false
+        answered()
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        rule.mainClock.autoAdvance = false
+        val tap = tapped()
+        opened!!.moveToState(Lifecycle.State.STARTED)
+        opened!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, tap) }
+        opened!!.moveToState(Lifecycle.State.RESUMED)
+        pass()
+        assertTrue(app.listening.isActive)
+        assertEquals(1, app.session.turns.size)
+    }
+
+    @Test fun `refusing the microphone from the widget leaves the power button as it was`() {
+        firstAsked(isAllowed = false, tapped())
+        assertTrue(app.settings.listensFirst)
     }
 
     @Test fun `stop leaves the words to be edited, and leaving turns the microphone off`() = listening {
@@ -715,10 +752,10 @@ class AskPageTest {
         assertFalse(app.listening.isActive)
     }
 
-    /** Opened by the power button before the microphone is allowed, with what someone says to Android's question. Null closes it without an answer. */
-    private fun firstAsked(isAllowed: Boolean?) {
+    /** Opened [by] the power button, unless it says otherwise, before the microphone is allowed, with what someone says to Android's question. Null closes it without an answer. */
+    private fun firstAsked(isAllowed: Boolean?, by: Intent = Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST)) {
         app.connect()
-        opened = ActivityScenario.launch(Intent(app, SearchActivity::class.java).setAction(Intent.ACTION_ASSIST))
+        opened = ActivityScenario.launch(by)
         opened!!.onActivity {
             val asked = shadowOf(it).lastRequestedPermission
             assertEquals(android.Manifest.permission.RECORD_AUDIO, asked.requestedPermissions.single())

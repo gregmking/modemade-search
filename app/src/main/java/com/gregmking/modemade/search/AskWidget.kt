@@ -20,7 +20,11 @@ class AskWidget : AppWidgetProvider() {
         ))
 
         internal fun view(context: Context, layout: Int) =
-            RemoteViews(context.packageName, layout).apply { setOnClickPendingIntent(R.id.ask, SearchActivity.pending(context)) }
+            RemoteViews(context.packageName, layout).apply {
+                setOnClickPendingIntent(R.id.ask, SearchActivity.pending(context))
+                // Only some looks have it.
+                setOnClickPendingIntent(R.id.talk, SearchActivity.pendingTalk(context))
+            }
 
         private fun of(context: Context) = ComponentName(context, AskWidget::class.java)
 

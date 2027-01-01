@@ -2,5 +2,6 @@
     <queries>
         <package android:name="com.gregmking.modemade.voice.material.debug" />
         <package android:name="com.gregmking.modemade.voice.nothing.debug" />
+        <package android:name="com.gregmking.modemade.voice.oneui.debug" />
     </queries>
 </manifest>

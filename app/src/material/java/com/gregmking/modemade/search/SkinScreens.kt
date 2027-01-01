@@ -21,6 +21,9 @@ internal val ChoicePicture: UiSlot? = { Picture(UiSymbol.Search) }
 /** Over the title of the page that asks for a key. */
 internal val KeyPicture: UiSlot? = { Picture(UiSymbol.Key) }
 
+/** The link to a provider's keys is under the field. Otherwise it is a button at the bottom. */
+internal const val KEY_LINK_ON_PAGE = true
+
 @Composable
 private fun Picture(symbol: UiSymbol) {
     val colors = Modemade.tokens.colors

@@ -1,13 +1,11 @@
 package com.gregmking.modemade.search
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.gregmking.modemade.design.api.AppActionPair
 import com.gregmking.modemade.design.api.AppListRow
@@ -16,12 +14,10 @@ import com.gregmking.modemade.design.api.AppPage
 import com.gregmking.modemade.design.api.AppRowGroup
 import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingIcon
-import com.gregmking.modemade.design.api.AppText
+import com.gregmking.modemade.design.api.AppPageIntro
 import com.gregmking.modemade.design.api.GroupRow
 import com.gregmking.modemade.design.api.LabeledAction
-import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.SettingTone
-import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
 
 /** The first page there is. Nothing is chosen in advance, and nothing is recommended. [onPicked] gets the choice, which is only kept once there is a key for it. */
@@ -64,7 +60,7 @@ internal fun ProvidersPage(app: SearchApp, onChosen: () -> Unit, onKey: (Provide
 }
 
 @Composable
-private fun Detail(words: Int) = AppText(stringResource(words), Modifier.padding(horizontal = Modemade.tokens.spacing.textInset), tone = TextTone.Secondary)
+private fun Detail(words: Int) = AppPageIntro(stringResource(words))
 
 @Composable
 private fun Rows(providers: List<Provider>, row: (Provider) -> GroupRow) = AppRowGroup(*providers.map(row).toTypedArray())

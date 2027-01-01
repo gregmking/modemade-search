@@ -27,6 +27,7 @@ import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppOptionRow
 import com.gregmking.modemade.design.api.AppPage
+import com.gregmking.modemade.design.api.AppPageIntro
 import com.gregmking.modemade.design.api.AppPages
 import com.gregmking.modemade.design.api.AppPanel
 import com.gregmking.modemade.design.api.AppRowGroup
@@ -35,7 +36,6 @@ import com.gregmking.modemade.design.api.AppSettingIcon
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTextField
 import com.gregmking.modemade.design.api.AppToggle
-import com.gregmking.modemade.design.api.ButtonKind
 import com.gregmking.modemade.design.api.GroupPosition
 import com.gregmking.modemade.design.api.GroupRow
 import com.gregmking.modemade.design.api.LabeledAction
@@ -43,8 +43,8 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.PageMove
 import com.gregmking.modemade.design.api.SettingTone
 import com.gregmking.modemade.design.api.TextRole
-import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.decisions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -181,7 +181,7 @@ private fun Setting(position: GroupPosition, name: Int, about: String?, symbol: 
     AppListRow(title, subtitle = about, leading = { AppSettingIcon(symbol, tone) }, groupPosition = position, onClick = onClick.takeIf { act == null },
         trailing = if (act == null || onClick == null) null else ({
             val label = stringResource(act)
-            AppButton(label, onClick, Modifier.semantics { contentDescription = "$label, $title" }, ButtonKind.Secondary)
+            AppButton(label, onClick, Modifier.semantics { contentDescription = "$label, $title" }, Modemade.decisions.rowAction)
         }))
 }
 
@@ -207,7 +207,7 @@ private fun WishesPage(settings: Settings, kept: String?, onSaved: (String) -> U
     }
     val save = LabeledAction(stringResource(R.string.save), ::save, enabled = kept != null && !isBusy && !isLong && field.text.trim().toString() != kept)
     AppPage(stringResource(R.string.wishes_title), stringResource(R.string.back), back, foot = { AppActionPair(save) }) {
-        AppText(stringResource(R.string.wishes_detail), Modifier.padding(horizontal = Modemade.tokens.spacing.textInset), tone = TextTone.Secondary)
+        AppPageIntro(stringResource(R.string.wishes_detail))
         AppTextField(field, stringResource(R.string.wishes_label), enabled = kept != null && !isBusy, minLines = 4, maxLines = 10, showLabel = false, placeholder = stringResource(R.string.wishes_example),
             error = if (isLong) stringResource(R.string.wishes_long) else if (hasFailed) stringResource(R.string.wishes_not_kept) else null)
     }

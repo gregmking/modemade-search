@@ -65,6 +65,12 @@
             </intent-filter>
         </activity>
 
+        <!-- The widget's microphone. Not exported, so that no other app can start listening with it. -->
+        <activity-alias
+            android:name=".TalkActivity"
+            android:exported="false"
+            android:targetActivity=".SearchActivity" />
+
         <!-- For whoever chooses it as the phone's assistant, which the power button opens. -->
         <service
             android:name=".AssistantService"

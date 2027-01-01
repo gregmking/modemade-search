@@ -1,6 +1,6 @@
 # Architecture
 
-One app, two looks, no backend. A question goes from the phone straight to the provider someone chose and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
+One app, three looks, no backend. A question goes from the phone straight to the provider someone chose and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
 
 ## Parts
 
@@ -90,7 +90,7 @@ Android can pause an app that is out of sight, which would cut a search short. `
 
 ## Ways in
 
-All of them open `SearchActivity`. `SearchApp` holds what is asked and answered, so an answer that is still kept comes back in any of them. The activity is `singleTask`, but Android keeps one from the power button in a task of its own, so there can be two. `SearchApp.panel` is the one that was seen last, and only that one erases anything. It takes the place of another that can still be seen, unless that one opened something over itself, such as the photo picker, which Android would close along with it. That one stays, and shows nothing for as long as another is over it. The power button works through Android's choice of assistant. `AssistantService` holds that role, and `AssistantSession` opens the panel at once, or leaves an open one in use as it is. Android hands over a picture of the screen a moment later, which `Screen` keeps in memory until it is added, or the question is sent, or the panel is left. There is none on a locked phone, over the panel itself, or where an app forbids screenshots. The service names no recognizer, since Android 12 and later don't use one. It declares `usesAssistData` because Android seems to take the picture only together with details of the page, which are ignored. That hasn't been checked on a phone. `SearchActivity` also answers `ACTION_ASSIST` itself, for whatever opens an assistant that way. It starts listening at once, unless someone chose the keyboard in Settings. The first time, Android asks about the microphone, and a no chooses the keyboard. Closing that question without an answer doesn't. The other ways in always bring up the keyboard.
+All of them open `SearchActivity`. `SearchApp` holds what is asked and answered, so an answer that is still kept comes back in any of them. The activity is `singleTask`, but Android keeps one from the power button in a task of its own, so there can be two. `SearchApp.panel` is the one that was seen last, and only that one erases anything. It takes the place of another that can still be seen, unless that one opened something over itself, such as the photo picker, which Android would close along with it. That one stays, and shows nothing for as long as another is over it. The power button works through Android's choice of assistant. `AssistantService` holds that role, and `AssistantSession` opens the panel at once, or leaves an open one in use as it is. Android hands over a picture of the screen a moment later, which `Screen` keeps in memory until it is added, or the question is sent, or the panel is left. There is none on a locked phone, over the panel itself, or where an app forbids screenshots. The service names no recognizer, since Android 12 and later don't use one. It declares `usesAssistData` because Android seems to take the picture only together with details of the page, which are ignored. That hasn't been checked on a phone. `SearchActivity` also answers `ACTION_ASSIST` itself, for whatever opens an assistant that way. It starts listening at once, unless someone chose the keyboard in Settings. The first time, Android asks about the microphone, and a no chooses the keyboard. Closing that question without an answer doesn't. The microphone on One UI's widget opens it under a second name, `TalkActivity`, which no other app can use. That always starts listening, whatever the power button does, and a no to Android's question changes no setting. Before anyone has chosen who answers, both only open that choice. The other ways in always bring up the keyboard.
 
 ## Reading aloud
 
@@ -100,7 +100,7 @@ Google's natural voices in ML Kit were left out. The kit [reports usage to Googl
 
 ## Skins
 
-The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
+The installed build decides the skin. `app/src/material` (Pixel), `app/src/nothing` and `app/src/oneui` (Samsung) each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, where the link to a provider's keys goes, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
 
 ## Startup profiles
 
