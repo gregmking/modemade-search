@@ -172,6 +172,8 @@
     <!-- What each says about itself -->
     <string name="claude_about">From Anthropic. Claude Max and Ultra include monthly API credit.</string>
     <string name="claude_hint">On Claude Max or Ultra? Claim your monthly API credit on claude.ai first. When you create the key, choose one workspace for it.</string>
+    <string name="openai_about">From OpenAI. ChatGPT Pro and Business include monthly API credit.</string>
+    <string name="openai_hint">On ChatGPT Pro or Business? Claim your monthly API credit in ChatGPT’s billing settings first.</string>
     <string name="perplexity_about">From Perplexity. Uses the credit in your Perplexity API account.</string>
 
     <!-- The key -->

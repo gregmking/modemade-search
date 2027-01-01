@@ -4,7 +4,7 @@ Modemade Search has no account system, backend, ads, analytics or crash reportin
 
 Android backup is disabled. It has four permissions: internet access, two that let a search you have left finish while the app is out of sight, and the microphone, which Android asks you about when you first tap the microphone or hold the power button.
 
-You choose who answers, Claude or Perplexity, and connect it with your own key. Each key is encrypted with a key from Android Keystore and kept in the app's private storage until you remove it. It is only ever sent to the company it belongs to: with each question, and once to check it. Search never turns to the other one by itself.
+You choose who answers, Claude, OpenAI or Perplexity, and connect it with your own key. Each key is encrypted with a key from Android Keystore and kept in the app's private storage until you remove it. It is only ever sent to the company it belongs to: with each question, and once to check it. Search never turns to another one by itself.
 
 If you write instructions of your own in Settings, they are encrypted the same way and sent along with each question.
 
@@ -18,9 +18,10 @@ You can add photos, PDFs and text files to a question, or share them to Search f
 
 If you tap Listen, the text-to-speech voice set up on your phone reads the answer aloud. Search picks one that works without the internet where your phone has one for that language. Otherwise that voice may send the answer to the company that makes it. Search works out the language on the phone. Reading stops when you tap Stop, leave, talk or ask something else.
 
-Each question goes straight to the company you chose, Anthropic (`api.anthropic.com`) for Claude or Perplexity (`api.perplexity.ai`), together with the date, the time, your time zone, and what was asked, added and answered since the panel opened. If you change provider while an answer is open, a follow-up sends that conversation to the new one. On the phone, questions and answers live only in memory, and closing the panel erases them. If you leave without closing it, they are kept for 2 minutes, or up to 10 if you left to read one of the sources, so that you can come back to them. Then they are erased. Android may have paused the app by then, which can delay that by some minutes, but nothing older is ever shown. Text you copy or share leaves the app and is not erased. A source opens in your browser, which then handles it like any other page.
+Each question goes straight to the company you chose, Anthropic (`api.anthropic.com`) for Claude, OpenAI (`api.openai.com`) or Perplexity (`api.perplexity.ai`), together with the date, the time, your time zone, and what was asked, added and answered since the panel opened. If you change provider while an answer is open, a follow-up sends that conversation to the new one. On the phone, questions and answers live only in memory, and closing the panel erases them. If you leave without closing it, they are kept for 2 minutes, or up to 10 if you left to read one of the sources, so that you can come back to them. Then they are erased. Android may have paused the app by then, which can delay that by some minutes, but nothing older is ever shown. Text you copy or share leaves the app and is not erased. A source opens in your browser, which then handles it like any other page.
 
 The company you chose may keep your questions and its answers, even after they're gone from the phone:
 
 - **Anthropic** says it deletes them [within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), with exceptions such as questions flagged for breaking its rules.
+- **OpenAI** keeps them [for up to 30 days](https://developers.openai.com/api/docs/guides/your-data) to check for abuse, longer where the law or a safety case requires it. The app asks it not to store them for anything else.
 - **Perplexity** gives no general time for deleting them. The app asks for them not to be offered for retrieval, which is not the same.

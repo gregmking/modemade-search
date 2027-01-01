@@ -67,7 +67,7 @@ abstract class ProviderTest {
     @Test fun aMomentTooSoonIsTriedOnceMore() {
         answer("", 429, "Retry-After" to "1")
         answer(whole)
-        assertTrue(ask().isNotEmpty())
+        assertTrue(ask().text.isNotEmpty())
         answer("", 429, "Retry-After" to "1")
         answer("", 429, "Retry-After" to "1")
         assertEquals(Trouble.Busy, trouble())
@@ -93,7 +93,8 @@ abstract class ProviderTest {
     @Test fun whoStopsListeningEndsTheCall() = runBlocking {
         server.enqueue(MockResponse.Builder().body(whole + " ".repeat(20_000)).throttleBody(whole.length / 2L, 1, TimeUnit.SECONDS).build())
         val from = System.nanoTime()
-        provider.ask("key", listOf(Said(true, "When?")), "", Effort.First).first()
+        provider.ask("key", listOf(Said(true, "When?")), "", Effort.First).first { it is Found.Text || it is Found.Pages }
+        assertEquals(1, server.requestCount)
         assertTrue(System.nanoTime() - from < 10_000_000_000)
     }
 

@@ -5,7 +5,7 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 ## First start
 
 - [ ] Launch: Choose who answers comes up without a jump, in light and dark, with nothing chosen
-- [ ] Choose Claude, connect it, and ask. Then the same with Perplexity
+- [ ] Choose Claude, connect it, and ask. Then the same with OpenAI and with Perplexity
 - [ ] Go back from connecting, or leave: the next launch starts at the choice
 - [ ] With a key from an earlier version, the choice says it is saved, and choosing it opens the panel
 - [ ] Copy the key in the browser and come back through the app icon: the page for the key is still there
@@ -20,7 +20,7 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 - [ ] Look deeper: the first answer stays put, and the closer look appears below it
 - [ ] A follow-up moves to the top, with its answer below it
 - [ ] Tap a citation, and one of two that stand side by side: each opens its own page, and the answer is there when you come back
-- [ ] Claude: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
+- [ ] Claude and OpenAI: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
 - [ ] No credit: it says so and leads to the providers
 - [ ] Stop, also before anything has arrived
 - [ ] Turn the phone, and change between light and dark, in the middle of an answer
@@ -49,7 +49,7 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 ## Photos and files
 
 - [ ] Add a photo, a PDF and a text file with the +. The keyboard stays while the menu is open
-- [ ] Ask about each, with Claude and with Perplexity, and ask a follow-up
+- [ ] Ask about each, with each provider, and ask a follow-up
 - [ ] Share a photo, a PDF, a link and several photos to Search from another app
 - [ ] A PDF with a password, one over 50 pages, and a Word file each say why they can't go along
 - [ ] Look for a photo for a while and come back: a half-written question is still there

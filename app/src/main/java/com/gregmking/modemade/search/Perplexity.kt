@@ -1,9 +1,6 @@
 package com.gregmking.modemade.search
 
-import android.util.Base64
-import java.io.IOException
 import okhttp3.OkHttpClient
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** Perplexity's agent API. */
@@ -30,7 +27,8 @@ internal class Perplexity(base: String = "https://api.perplexity.ai", client: Ok
         val body = JSONObject()
             .put("effort", effort)
             .put("instructions", instructions)
-            .put("input", JSONArray(talk.map { JSONObject().put("type", "message").put("role", if (it.byPerson) "user" else "assistant").put("content", if (it.attachments.isEmpty()) it.text else content(it)) }))
+            // It accepts a PDF and then fails.
+            .put("input", input(talk) { asPictures(it, pictures) })
             .put("stream", true)
             // Only keeps it from being fetched again: Perplexity may still hold on to it.
             .put("store", false)
@@ -51,29 +49,6 @@ internal class Perplexity(base: String = "https://api.perplexity.ai", client: Ok
             }
             false
         }
-    }
-
-    /** Slow with a PDF: Perplexity accepts one and then fails, so its pages go along as pictures. */
-    private fun content(said: Said) = JSONArray(said.attachments.flatMap {
-        when (it.kind) {
-            Kind.Photo -> listOf(image(it.data))
-            Kind.Pdf -> pagesOf(it).let { pages -> listOf(text("${it.name}, a PDF. Its ${pages.size} pages follow as pictures, in order:")) + pages.map(::image) }
-            Kind.Text -> listOf(text("${it.name}:\n\n${it.text}"))
-        }
-    }).put(text(said.text))
-
-    private fun text(text: String) = JSONObject().put("type", "input_text").put("text", text)
-    private fun image(jpeg: ByteArray) = JSONObject().put("type", "input_image").put("image_url", "data:image/jpeg;base64,${Base64.encodeToString(jpeg, Base64.NO_WRAP)}")
-
-    private fun pagesOf(pdf: Attachment) = try {
-        pictures(pdf.data)
-    } catch (_: IOException) {
-        throw Refused(Trouble.Unread)
-    } catch (_: RuntimeException) {
-        // Its first page could be drawn, but not all of them.
-        throw Refused(Trouble.Unread)
-    } catch (_: OutOfMemoryError) {
-        throw Refused(Trouble.Unread)
     }
 
     private fun JSONObject.toPage(id: String) = Page.of(id, text("title"), text("url"))

@@ -10,8 +10,11 @@ One app, three looks, no backend. A question goes from the phone straight to the
 | `SearchActivity`, `AskPage` | The panel, over whatever app is in use |
 | `SearchSession` | Questions, answers and closer looks, and what happens when one fails |
 | `Provider` | What every provider supplies: its name, where to get a key, a check of that key, and an answer as pages and text |
-| `Claude`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
+| `Claude`, `OpenAI`, `Perplexity` | One provider each: its request, its events and its errors. Nothing else names them |
 | `Connection` | What providers share: sending, reading server-sent events, stopping, time limits, and one more try when told to wait a moment |
+| `Responses` | Reads the events of the Responses API, which more than one provider offers, and turns links that cite a page into marks |
+| `Citation` | Finds the links in a text that stand for a citation, also while it is still arriving |
+| `Input` | What was said so far, as messages for an API that takes them that way |
 | `Prompt` | What a provider is told besides the question. Each adds its own rule for citing |
 | `Listening` | Writes down what someone says, through every pause, until they say they are done |
 | `Recognizer`, `Microphone` | The phone's own speech recognition, and the sound it gets |
@@ -74,6 +77,15 @@ It uses Anthropic's [Messages API](https://platform.claude.com/docs/en/build-wit
 - **A question Claude declines** may be taken by another Claude model in the same stream ([fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback), in beta).
 - **Some errors have no code**, only words: no credit, a spending limit, and web search being turned off. If those words change, Search says that Claude isn't answering.
 
+### OpenAI
+
+It uses the [Responses API](https://developers.openai.com/api/docs/guides/tools-web-search) with its web search. GPT-6.2 Sol gives the first answer at medium effort with at most 4 searches or pages opened, and looks deeper at high effort with at most 12. `Responses` reads the events.
+
+- **Citations** come as links in the text, often in brackets of their own, and as data with the page's title. The links become marks, and only once all of one has arrived. A link on words of the sentence leaves the words.
+- **Notes** are marked `commentary` and skipped. Text without a citation that comes before another search is taken for a note too.
+- **Pages it read but didn't cite** come without a title, so the list shows their address.
+- **Photos and PDFs** go along as they are. `store: false` keeps an answer from being fetched again, but OpenAI still holds on to it for a while to check for abuse.
+
 ## Leaving
 
 | How | What happens |
@@ -108,4 +120,4 @@ The installed build decides the skin. `app/src/material` (Pixel), `app/src/nothi
 
 ## Tests
 
-`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's are written after Anthropic's documentation, not recorded. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's and OpenAI's are written after their documentation, not recorded. OpenAI's real answers were also tried once, with a first question, a follow-up, Look deeper, a photo and a PDF. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).

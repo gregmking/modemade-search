@@ -55,7 +55,7 @@ class PerplexityTest : ProviderTest() {
 
     @Test fun pagesThatCannotBeOpenedAreLeftOut() {
         answer("""data: {"type":"response.reasoning.search_results","results":[{"id":1,"title":"A","url":"javascript:alert(1)"},{"id":2,"title":null,"url":"https://www.example.com/a"},{"title":"No id","url":"https://example.com"}]}""" + "\n\n" + end)
-        assertEquals(listOf(Found.Pages(listOf(Page("web:2", "example.com", "https://www.example.com/a")))), ask())
+        assertEquals(listOf(Found.Pages(listOf(Page("web:2", "example.com/a", "https://www.example.com/a")))), ask())
     }
 
     @Test fun aPageThatWasOpenedIsCountedApart() {

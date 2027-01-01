@@ -46,6 +46,15 @@ class SearchSessionTest {
         assertEquals(listOf("c", "a"), turn.first.cited.map { it.title })
     }
 
+    @Test fun aTitleThatComesLateIsPutWhereThePageIs() {
+        ask()
+        comes(Found.Pages(listOf(page(1, "a"), page(2, "b"))), Found.Text("Soon. [2] Or later. [1]"))
+        comes(Found.Pages(listOf(page(1, "a").copy(title = "All about A"))))
+        ends()
+        assertEquals(listOf(1 to "b", 2 to "All about A"), session.turns.single().sources.map { it.number to it.title })
+        assertEquals(listOf("All about A", "b"), session.turns.single().first.pages.map { it.title })
+    }
+
     @Test fun aCloserLookCountsOnAndKeepsTheNumbersOfPagesSeenBefore() {
         ask()
         comes(Found.Pages(listOf(page(1, "a"), page(2, "b"))), Found.Text("Soon. [1]"))
