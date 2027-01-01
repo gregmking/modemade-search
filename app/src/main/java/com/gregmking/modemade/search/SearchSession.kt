@@ -156,7 +156,7 @@ class SearchSession internal constructor(private val scope: CoroutineScope, priv
             val why = try {
                 look(talk, effort).collect {
                     when (it) {
-                        is Found.Pages -> part.pages = (part.pages + it.pages).distinctBy { page -> page.id }
+                        is Found.Pages -> part.pages = (part.pages + it.pages).associateBy { page -> page.id }.values.toList()
                         is Found.Text -> part.text += it.text
                         is Found.Keep -> part.text = part.text.take(it.length)
                     }

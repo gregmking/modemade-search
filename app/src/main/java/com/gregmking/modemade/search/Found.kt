@@ -10,11 +10,14 @@ data class Page(val id: String, val title: String, val url: String) {
     internal companion object {
         /** Null unless it can be opened in a browser. */
         fun of(id: String, title: String?, url: String?): Page? =
-            url?.toHttpUrlOrNull()?.let { Page(id, title?.trim()?.ifEmpty { null } ?: it.name, it.toString()) }
+            url?.toHttpUrlOrNull()?.let { Page(id, title?.trim()?.ifEmpty { null } ?: it.address, it.toString()) }
     }
 }
 
 private val HttpUrl.name get() = host.removePrefix("www.")
+
+/** As people write it, for a page whose title isn't known. */
+private val HttpUrl.address get() = name + pathSegments.filter { it.isNotEmpty() }.joinToString("") { "/$it" }
 
 /** A piece of an answer on its way. */
 sealed interface Found {

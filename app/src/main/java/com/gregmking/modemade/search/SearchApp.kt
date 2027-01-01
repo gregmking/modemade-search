@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 open class SearchApp : Application() {
     internal open val vault get() = Vault.device
     /** Everyone there is to choose from, by name. */
-    internal open val providers: List<Provider> by lazy { listOf(Claude(), Perplexity()) }
+    internal open val providers: List<Provider> by lazy { listOf(Claude(), OpenAI(), Perplexity()) }
     internal val settings by lazy { Settings(this, vault) }
     /** Who answers. Null until someone has chosen, and while there is no key for the one they chose. */
     internal val provider get() = providers.find { it.id == settings.choice && settings.hasKey(it) }
