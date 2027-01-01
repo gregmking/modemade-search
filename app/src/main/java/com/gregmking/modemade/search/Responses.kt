@@ -12,8 +12,16 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
     private var isNote = false
     /** The end of what came, while it may still become a link. */
     private var held = ""
-    /** How many marks opened the code that the text is in, if it is in any. */
+    /** How many marks opened the code that the text is in, if it is in any. Only a fence, on a line of its own, goes on over the next lines. */
     private var code = 0
+    private var isFence = false
+    /** Nothing but space on this line yet. */
+    private var isBlank = true
+    /** A mark came last. */
+    private var isCited = false
+    /** The marks that came last, with no words since. */
+    private var last = emptyList<String>()
+    private var isSpaced = false
     private var hasSearched = false
     /** How much was passed on, and how much of that is sure to stay. */
     private var length = 0
@@ -37,6 +45,8 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
                 // Cut short by length, what there is still reads as an answer.
                 return learnAll(event)
             }
+            // Some come without a type.
+            null -> if (event.has("error")) throw Refused(trouble(0, event.optJSONObject("error") ?: event))
             "response.failed", "error" -> throw Refused(trouble(0, event.optJSONObject("response")?.optJSONObject("error") ?: event.optJSONObject("error") ?: event))
         }
         return false
@@ -45,6 +55,7 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
     private fun start(item: JSONObject) {
         isNote = item.text("phase") == "commentary"
         code = 0
+        isBlank = true
         when (item.text("type")) {
             "web_search_call" -> {
                 keep(kept)
@@ -71,8 +82,8 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
     }
 
     private fun cite(annotation: JSONObject) {
-        // For some, the title is only the number of the citation.
-        if (annotation.text("type") == "url_citation") idOf(annotation.text("url"), annotation.text("title")?.takeUnless { title -> title.all(Char::isDigit) })
+        // For some, the title is only the number of the citation, or the address again.
+        if (annotation.text("type") == "url_citation") idOf(annotation.text("url"), annotation.text("title")?.takeUnless { it.all(Char::isDigit) || it.toHttpUrlOrNull() != null })
     }
 
     /** A page found twice keeps its id, and gets its title once that is known. Null if it can't be opened. */
@@ -101,27 +112,45 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
                 while (all.getOrNull(at + run) == '`') run++
                 // More of them may follow.
                 if (at + run == all.length && !isEnd) break
-                code = if (code == 0) run else if (code == run) 0 else code
+                if (code == 0) {
+                    code = run
+                    isFence = run >= 3 && isBlank
+                } else if (if (isFence) isBlank && run >= code else run == code) code = 0
+                isBlank = false
                 at += run
                 continue
             }
-            // Only a fence goes over more than one line.
-            if (all[at] == '\n' && code < 3) code = 0
+            if (all[at] == '\n') {
+                if (!isFence) code = 0
+                isBlank = true
+            }
             // Without a search there is nothing to cite, only links.
             val cited = if (code == 0 && hasSearched && (all[at] == '(' || all[at] == '[')) citationAt(all, at) else null
-            if (cited == null) { at++; continue }
+            if (cited == null) {
+                if (!all[at].isWhitespace()) isBlank = false
+                at++
+                continue
+            }
             if (cited.isOpen && !isEnd) break
             val ids = cited.links.mapNotNull { idOf(it.address, null) }.distinct()
             if (cited.isOpen && ids.isEmpty()) {
                 if (isCut && cited.isHalf) { pass(all.substring(from, at)); return }
+                isBlank = false
                 at++
                 continue
             }
-            pass(all.substring(from, at) + cited.words)
-            if (ids.isNotEmpty()) {
-                pass(ids.joinToString("") { "[$it]" })
+            val between = all.substring(from, at) + cited.words
+            // The same page right after itself says nothing more.
+            val new = if (between.isGap) ids - last.toSet() else ids
+            if (new.isNotEmpty() || ids.isEmpty()) pass(between)
+            if (new.isNotEmpty()) {
+                val marks = last + new
+                pass(new.joinToString("") { "[$it]" })
                 kept = length
+                isCited = true
+                last = marks
             }
+            isBlank = false
             at = cited.end
             from = at
             if (cited.isOpen && isCut) return
@@ -130,10 +159,23 @@ internal class Responses(private val found: (Found) -> Unit, private val trouble
         held = all.substring(at)
     }
 
+    private val String.isGap: Boolean get() = all { it == ' ' }
+
     private fun pass(text: String) {
         if (text.isEmpty()) return
-        found(Found.Text(text))
-        length += text.length
+        // Right after a mark, brackets would be read as its address.
+        val said = if (isCited && text[0] == '(') " $text" else text
+        isCited = false
+        if (said.isGap) {
+            // One space is enough where a mark was left out.
+            if (last.isNotEmpty() && isSpaced) return
+            isSpaced = true
+        } else {
+            last = emptyList()
+            isSpaced = false
+        }
+        found(Found.Text(said))
+        length += said.length
     }
 
     private fun keep(much: Int) {

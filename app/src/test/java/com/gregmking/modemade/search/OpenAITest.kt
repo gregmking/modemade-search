@@ -27,7 +27,8 @@ class OpenAITest : ProviderTest() {
     }
 
     @Test fun aPageIsOneWithItsTitleOnceThatIsKnown() {
-        answer(search("https://www.a.example/x") + said("It is ([a.example]($a)).") + event("output_text.annotation.added", ""","annotation":{"type":"url_citation","title":"All about A","url":"$a"}""") + end)
+        answer(search("https://www.a.example/x") + said("It is ([a.example]($a)).") + event("output_text.annotation.added", ""","annotation":{"type":"url_citation","title":"All about A","url":"$a"}""") +
+            event("output_text.annotation.added", ""","annotation":{"type":"url_citation","title":"$a","url":"$a"}""") + end)
         assertEquals(listOf(Page("web:1", "a.example/x", "https://www.a.example/x"), Page("web:1", "All about A", "https://www.a.example/x")), ask().pages)
     }
 
@@ -46,7 +47,11 @@ class OpenAITest : ProviderTest() {
     }
 
     @Test fun aLinkOnANumberOrWithBracketsInItIsOneToo() {
-        both("So[web:1] it[web:1] is.", "So[[1]](https://a.example) it[1](https://a.example) is.")
+        both("So[web:1] it has 42[web:1] seats.", "So[[1]](https://a.example) it has [42](https://a.example) seats.")
+        both("The World Health Organization (WHO[web:1]) says.", "The World Health Organization ([WHO](https://a.example/x)) says.")
+        both("So[web:1] (or not).", "So[[1]](https://a.example)(or not).")
+        both("So [web:1].", "So ([a.example](https://news.a.example/x)).")
+        both("So [web:1] [web:2], yes[web:1].\n\n[web:1]", "So [[1]](https://a.example) [[1]](https://a.example) [[2]](https://b.example), yes[[1]](https://a.example).\n\n[[1]](https://a.example)")
         both("See the [PDF] guide[web:1].", "See [the [PDF] guide](https://a.example/x).")
         both("A (b) [c] [d](e) (", "A (b) [c] [d](e) (")
         both("[](int a, int b) sorts [web:1].", "[](int a, int b) sorts ([a.example](https://a.example/x)).")
@@ -54,6 +59,8 @@ class OpenAITest : ProviderTest() {
 
     @Test fun aLinkInCodeIsCode() {
         both("Write `[text](https://a.example)`, 5` long\nIt is [web:1]", "Write `[text](https://a.example)`, 5` long\nIt is ([a.example](https://a.example))")
+        both("Type ``` to start.\n\nMore [web:1].", "Type ``` to start.\n\nMore ([b.example](https://b.example/y)).")
+        both("````\n[t](https://a.example)\n`````\nIt is [web:1]", "````\n[t](https://a.example)\n`````\nIt is [a.example](https://a.example)")
         both("```\n[t](https://a.example)\n```\nIt is [web:1]", "```\n[t](https://a.example)\n```\nIt is [a.example](https://a.example)")
     }
 
@@ -113,6 +120,8 @@ class OpenAITest : ProviderTest() {
         means(Trouble.Service, 503, error("server_is_overloaded"))
         answer(event("failed", ""","response":{"error":{"code":"rate_limit_exceeded"}}"""))
         assertEquals(Trouble.Busy, trouble())
+        answer("data: {\"error\":{\"code\":\"insufficient_quota\"}}\n\n")
+        assertEquals(Trouble.Credit, trouble())
         answer("data: {\"type\":\"error\",\"code\":\"insufficient_quota\"}\n\n")
         assertEquals(Trouble.Credit, trouble())
     }

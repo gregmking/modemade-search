@@ -11,7 +11,7 @@ internal class Link(val label: String, val address: String)
 internal class Citation(val links: List<Link>, val end: Int, val words: String = "", val isOpen: Boolean = false, val isHalf: Boolean = false)
 
 /**
- * The citation that starts [at] a bracket: one Markdown link, or round brackets with nothing but links in them. Null if
+ * The citation that starts [at] a bracket: one Markdown link, or round brackets with nothing but the names of sites in them. Null if
  * there is none. It goes over the text once, whatever is in it: this is what a web page may have led someone to write.
  */
 internal fun citationAt(text: String, at: Int): Citation? {
@@ -33,6 +33,8 @@ internal fun citationAt(text: String, at: Int): Citation? {
             '[' -> {
                 val (link, end) = linkAt(text, i) ?: return null
                 if (link == null) return Citation(links, last, isOpen = true, isHalf = isHalf(text, i, end))
+                // Words in brackets, rather than where something is from.
+                if (!link.isName) return null
                 links += link
                 last = end
                 i = end
@@ -90,7 +92,7 @@ private fun linkAt(text: String, at: Int): Pair<Link?, Int>? {
     }
 }
 
-private val Link.isName: Boolean get() = Number.matches(label) || label.removePrefix("www.").equals(address.toHttpUrlOrNull()?.host?.removePrefix("www."), ignoreCase = true)
+private val Link.isName: Boolean get() = Number.matches(label) || address.toHttpUrlOrNull()?.host?.removePrefix("www.").orEmpty().let { host -> label.removePrefix("www.").lowercase().let { it == host || '.' in it && host.endsWith(".$it") } }
 
 private fun String.pastSpace(from: Int): Int {
     var i = from
@@ -98,7 +100,7 @@ private fun String.pastSpace(from: Int): Int {
     return i
 }
 
-private val Number = Regex("""\[?\d{1,3}]?""")
+private val Number = Regex("""\[\d{1,3}]""")
 private val Schemes = listOf("https://", "http://")
 /** Longer than any that were meant as one. */
 private const val LABEL = 300

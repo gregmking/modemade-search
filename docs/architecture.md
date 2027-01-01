@@ -120,4 +120,4 @@ The installed build decides the skin. `app/src/material` (Pixel), `app/src/nothi
 
 ## Tests
 
-`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's and OpenAI's are written after their documentation, not recorded. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
+`TestApp` replaces the providers' servers with one on the same machine. `ProviderTest` is what every provider has to do. `first.sse` and `deeper.sse` are answers Perplexity gave to made-up questions. Claude's and OpenAI's are written after their documentation, not recorded. OpenAI's real answers were also tried once, with a first question, a follow-up, Look deeper, a photo and a PDF. `FakeEars` stands in for the phone's microphone and recognizer, and `FakeVoice` for its text-to-speech. No key is needed to build or test. What needs a phone is in the [phone checklist](phone-checklist.md).
