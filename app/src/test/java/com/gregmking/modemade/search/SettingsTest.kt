@@ -231,7 +231,7 @@ class SettingsTest {
             if (talk != null) {
                 assertTrue("$width", minOf(talk.width, talk.height) >= 47 * density)
                 talk.performClick()
-                assertEquals(shadowOf(SearchActivity.pendingTalk(app)).savedIntent.action, shadowOf(app).nextStartedActivity.action)
+                assertEquals(shadowOf(SearchActivity.pendingTalk(app)).savedIntent.component, shadowOf(app).nextStartedActivity.component)
             }
             createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget-$width-$name")
         }

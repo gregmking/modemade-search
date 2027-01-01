@@ -1,6 +1,6 @@
 # Try it on a phone
 
-What the automatic tests can't see. Go through it on a Pixel and on a Nothing phone, and note the phone and Android version next to anything that is off.
+What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Samsung phone, and note the phone and Android version next to anything that is off.
 
 ## First start
 

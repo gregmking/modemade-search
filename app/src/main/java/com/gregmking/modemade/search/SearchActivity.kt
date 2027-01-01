@@ -113,7 +113,7 @@ class SearchActivity : ComponentActivity() {
         // What is shared would be erased along with whatever is due to be.
         app.leaving.check()
         isToListen = intent.action == Intent.ACTION_ASSIST
-        isToTalk = intent.action == TALK
+        isToTalk = intent.component?.className == TALK
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { app.attachments.read(listOf(it)) }
                 // A link, or a passage from a page.
@@ -225,7 +225,8 @@ class SearchActivity : ComponentActivity() {
 
     internal companion object {
         private const val LONGEST_SHARED = 4000
-        private const val TALK = "com.gregmking.modemade.search.TALK"
+        /** Another name for this activity, which no other app can open. */
+        private const val TALK = "com.gregmking.modemade.search.TalkActivity"
 
         /** As from the home screen: it comes back if it is still there. Android would slide the whole window in, with what dims the app behind it, and the panel brings its own movement. */
         fun intent(context: Context) = Intent(context, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
@@ -233,6 +234,6 @@ class SearchActivity : ComponentActivity() {
         /** Android would hand out number 0 as version 0.1.0 made it, without the flag that is new since. */
         fun pending(context: Context): PendingIntent = PendingIntent.getActivity(context, 1, intent(context), PendingIntent.FLAG_IMMUTABLE)
 
-        fun pendingTalk(context: Context): PendingIntent = PendingIntent.getActivity(context, 2, intent(context).setAction(TALK), PendingIntent.FLAG_IMMUTABLE)
+        fun pendingTalk(context: Context): PendingIntent = PendingIntent.getActivity(context, 2, intent(context).setClassName(context, TALK), PendingIntent.FLAG_IMMUTABLE)
     }
 }
