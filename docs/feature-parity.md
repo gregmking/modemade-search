@@ -17,7 +17,7 @@ Modemade Search replaces the prototype Mayfly. It was written from scratch and s
 
 | Added | Where |
 | --- | --- |
-| Pixel and Nothing designs | Every page, the widget and the icon |
+| Pixel, Nothing and One UI designs | Every page, the widget and the icon |
 | Claude or Perplexity, chosen when Search first opens | First launch and Settings |
 | Talking instead of typing, with Modemade Voice if you use it | The panel and Settings |
 | Photos, PDFs, text files and what is on the screen | The panel, and the share menu |

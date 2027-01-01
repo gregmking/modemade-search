@@ -226,7 +226,13 @@ class SettingsTest {
             widget.layout(0, 0, wide, high)
             assertTrue("$width: ${ask.height}", ask.height >= 48 * density)
             // Said once, by the button or by what's written in it.
-            assertEquals("$width", listOf(text(R.string.ask_hint)), widget.said())
+            val talk = widget.findViewById<View>(R.id.talk)
+            assertEquals("$width", listOfNotNull(text(R.string.ask_hint), talk?.let { text(R.string.talk) }), widget.said())
+            if (talk != null) {
+                assertTrue("$width", minOf(talk.width, talk.height) >= 47 * density)
+                talk.performClick()
+                assertEquals(shadowOf(SearchActivity.pendingTalk(app)).savedIntent.action, shadowOf(app).nextStartedActivity.action)
+            }
             createBitmap(wide, high).also { widget.draw(android.graphics.Canvas(it)) }.keep("widget-$width-$name")
         }
     }
@@ -240,7 +246,7 @@ class SettingsTest {
 
     @Test fun `the whole widget, as it's sent to the home screen`() {
         val widget = AskWidget.views(app).apply(app, FrameLayout(app))
-        assertEquals(listOf(text(R.string.ask_hint)), widget.said())
+        assertEquals(text(R.string.ask_hint), widget.said().first())
         assertTrue(widget.findViewById<View>(R.id.ask).hasOnClickListeners())
     }
 

@@ -3,6 +3,7 @@ package com.gregmking.modemade.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +27,7 @@ import com.gregmking.modemade.design.api.AppActionPair
 import com.gregmking.modemade.design.api.AppBusyMark
 import com.gregmking.modemade.design.api.AppButton
 import com.gregmking.modemade.design.api.AppPage
+import com.gregmking.modemade.design.api.AppPageIntro
 import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTextField
@@ -35,6 +37,7 @@ import com.gregmking.modemade.design.api.Modemade
 import com.gregmking.modemade.design.api.TextRole
 import com.gregmking.modemade.design.api.TextTone
 import com.gregmking.modemade.design.api.UiSymbol
+import com.gregmking.modemade.design.api.decisions
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,8 +89,8 @@ internal fun ConnectPage(provider: Provider, settings: Settings, onChanged: () -
     val getKey = LabeledAction(stringResource(R.string.get_key), { context.openWeb(provider.keys) })
     // An empty aside keeps the title on the page, under the picture.
     AppPage(stringResource(R.string.connect_title, provider.name), stringResource(R.string.back), onDone, above = KeyPicture, aside = {},
-        foot = { AppActionPair(go, getKey.takeIf { KeyPicture == null }) }) {
-        AppText(stringResource(R.string.connect_detail, provider.company), Modifier.padding(horizontal = inset), tone = TextTone.Secondary)
+        foot = { AppActionPair(go, getKey.takeIf { !KEY_LINK_ON_PAGE }) }) {
+        AppPageIntro(stringResource(R.string.connect_detail, provider.company))
         Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
             AppTextField(field, stringResource(R.string.key_label, provider.name), secret = true, error = problem?.let { stringResource(it, provider.company) }, enabled = !busy, onKeyboardAction = ::connect,
                 placeholder = stringResource(if (stored) R.string.key_kept else R.string.key_paste))
@@ -97,9 +100,11 @@ internal fun ConnectPage(provider: Provider, settings: Settings, onChanged: () -
             }
         }
         provider.hint?.let { AppText(stringResource(it), Modifier.padding(horizontal = inset), TextRole.Supporting, TextTone.Secondary) }
-        Column {
-            val lined = Modifier.offset(x = inset - Modemade.tokens.spacing.textButtonInset)
-            if (KeyPicture != null) Row(lined, verticalAlignment = Alignment.CenterVertically) {
+        val inMiddle = Modemade.decisions.centeredIntro
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = if (inMiddle) Alignment.CenterHorizontally else Alignment.Start) {
+            // In line with the words above.
+            val lined = if (inMiddle) Modifier else Modifier.offset(x = inset - Modemade.tokens.spacing.textButtonInset)
+            if (KEY_LINK_ON_PAGE) Row(lined, verticalAlignment = Alignment.CenterVertically) {
                 AppButton(getKey.label, getKey.onClick, kind = ButtonKind.Text)
                 AppSymbol(UiSymbol.OpenLink, modifier = Modifier.offset(x = -Modemade.tokens.spacing.textButtonInset + 8.dp).size(18.dp), tint = Modemade.tokens.colors.accent)
             }

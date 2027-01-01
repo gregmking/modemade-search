@@ -1,6 +1,6 @@
 # Architecture
 
-One app, two looks, no backend. A question goes from the phone straight to the provider someone chose and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
+One app, three looks, no backend. A question goes from the phone straight to the provider someone chose and the answer comes straight back. See [privacy](../PRIVACY.md) for what is sent and kept.
 
 ## Parts
 
@@ -100,7 +100,7 @@ Google's natural voices in ML Kit were left out. The kit [reports usage to Googl
 
 ## Skins
 
-The installed build decides the skin. `app/src/material` (Pixel) and `app/src/nothing` each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
+The installed build decides the skin. `app/src/material` (Pixel), `app/src/nothing` and `app/src/oneui` (Samsung) each supply `SelectedSkin`, the license list, `ChoicePicture`, `KeyPicture`, where the link to a provider's keys goes, the icon, the widget's layouts, and the few words that differ. Everything else is shared and drawn with modemade-ui components. The widget takes its shapes, fonts and colors from modemade-ui's `modemade_widget_` resources.
 
 ## Startup profiles
 

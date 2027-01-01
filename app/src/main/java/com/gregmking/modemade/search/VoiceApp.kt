@@ -9,7 +9,7 @@ private const val VOICE = "com.gregmking.modemade.voice"
 private val certificate = "021b7ce768eca5fdf62474bcca5cbf332d5d4d45f7e91a572005af9d043de988".hexToByteArray()
 
 /** The part of Modemade Voice that writes down what Search hears. Null unless it is installed and has its own key: it hides that part until then. */
-internal fun Context.voiceApp(): ComponentName? = listOf("", ".material.debug", ".nothing.debug").firstNotNullOfOrNull { kind ->
+internal fun Context.voiceApp(): ComponentName? = listOf("", ".material.debug", ".nothing.debug", ".oneui.debug").firstNotNullOfOrNull { kind ->
     val name = ComponentName(VOICE + kind, "$VOICE.SearchRecognizer")
     try {
         packageManager.getServiceInfo(name, PackageManager.ComponentInfoFlags.of(0))

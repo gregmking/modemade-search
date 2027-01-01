@@ -682,12 +682,26 @@ class AskPageTest {
         assertEquals(0, app.server.requestCount)
         answers()
         rule.runOnUiThread { app.ears.last.segment(QUESTION) }
-        rule.onNode(hasText(text(R.string.ask_send)) and hasClickAction()).performClick()
+        rule.onNode((hasText(text(R.string.ask_send)) or hasContentDescription(text(R.string.ask_send))) and hasClickAction()).performClick()
         rule.runOnUiThread { app.ears.last.segmentsEnd() }
         rule.mainClock.autoAdvance = true
         waitForAnswer()
         assertEquals(QUESTION, app.session.turns.single().question)
         assertFalse(app.ears.isOn)
+    }
+
+    @Test fun `the microphone on the widget always means talking`() {
+        app.settings.listensFirst = false
+        app.connect()
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        rule.mainClock.autoAdvance = false
+        SearchActivity.pendingTalk(app).send()
+        opened = ActivityScenario.launch(shadowOf(app).nextStartedActivity)
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        assertTrue(app.listening.isActive)
+        // The power button still opens the keyboard.
+        assertFalse(app.settings.listensFirst)
     }
 
     @Test fun `stop leaves the words to be edited, and leaving turns the microphone off`() = listening {
