@@ -19,6 +19,7 @@ What the automatic tests can't see. Go through it on a Pixel, a Nothing and a Sa
 - [ ] The answer arrives smoothly, with one light tap at its start, and what you are reading stays in place
 - [ ] Look deeper: the first answer stays put, and the closer look appears below it
 - [ ] A follow-up moves to the top, with its answer below it
+- [ ] Tap a citation, and one of two that stand side by side: each opens its own page, and the answer is there when you come back
 - [ ] Claude: the sources match what they stand beside, no note about searching shows at the start, and Look deeper finishes in time
 - [ ] No credit: it says so and leads to the providers
 - [ ] Stop, also before anything has arrived

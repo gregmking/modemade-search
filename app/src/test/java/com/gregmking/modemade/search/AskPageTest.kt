@@ -7,6 +7,9 @@ import android.content.ClipboardManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -451,6 +454,18 @@ class AskPageTest {
         assertFalse(app.isEmpty)
         away(121, back = false)
         assertTrue(app.isEmpty)
+    }
+
+    @Test fun `a citation opens its page, and the answer is there for as long as after any source`() {
+        answered()
+        val cited = app.session.turns.last().first.cited.first()
+        shadowOf(app).checkActivities(false)
+        rule.onAllNodes(SemanticsMatcher("opens a page") { it.config.getOrNull(SemanticsActions.OnClick)?.label == text(R.string.open) })[0].performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(cited.url, shadowOf(app).nextStartedActivity.dataString)
+        node(R.string.in_answer).assertDoesNotExist()
+        away(599)
+        assertFalse(app.isEmpty)
     }
 
     @Test fun `half a question is kept and erased the same way`() {
