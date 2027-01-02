@@ -183,7 +183,7 @@ class SettingsTest {
         open()
         node(R.string.licenses).performScrollTo().performClick()
         rule.waitForIdle()
-        for ((name, _) in skinLicenses) {
+        for ((name, _) in licenses) {
             rule.onNodeWithText(name).performClick()
             rule.waitForIdle()
             opened!!.onActivity { (it as SettingsActivity).onBackPressedDispatcher.onBackPressed() }

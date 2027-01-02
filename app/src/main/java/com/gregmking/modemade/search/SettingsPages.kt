@@ -3,6 +3,7 @@ package com.gregmking.modemade.search
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -18,12 +19,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.gregmking.modemade.design.api.AppAboutCard
 import com.gregmking.modemade.design.api.AppActionPair
 import com.gregmking.modemade.design.api.AppButton
+import com.gregmking.modemade.design.api.AppIconMark
 import com.gregmking.modemade.design.api.AppListRow
 import com.gregmking.modemade.design.api.AppOptionRow
 import com.gregmking.modemade.design.api.AppPage
@@ -33,6 +37,7 @@ import com.gregmking.modemade.design.api.AppPanel
 import com.gregmking.modemade.design.api.AppRowGroup
 import com.gregmking.modemade.design.api.AppSection
 import com.gregmking.modemade.design.api.AppSettingIcon
+import com.gregmking.modemade.design.api.AppSymbol
 import com.gregmking.modemade.design.api.AppText
 import com.gregmking.modemade.design.api.AppTextField
 import com.gregmking.modemade.design.api.AppToggle
@@ -113,6 +118,10 @@ private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go:
         hasVoice = app.hasVoiceApp
         onPauseOrDispose {}
     }
+    val name = stringResource(R.string.product_name)
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0)).versionName.orEmpty() }
+    val hasCard = Modemade.decisions.aboutCard
+    if (hasCard) AppAboutCard(name, version, { AppIconMark(painterResource(R.drawable.ic_launcher_foreground), painterResource(R.drawable.ic_launcher_background)) })
     AppSection(stringResource(R.string.answers))
     AppRowGroup(
         { Setting(it, R.string.provider, provider ?: stringResource(R.string.not_connected), UiSymbol.Search, SettingTone.Accent) { go(Place.Providers) } },
@@ -145,7 +154,12 @@ private fun SettingsPage(app: SearchApp, provider: String?, wishes: String?, go:
         })
     }
     AppSection(stringResource(R.string.about))
-    AppRowGroup({ Setting(it, R.string.licenses, null, UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } })
+    AppRowGroup(
+        if (hasCard) null else { position -> AppListRow(name, trailingText = version, groupPosition = position) },
+        { Setting(it, R.string.licenses, null, UiSymbol.Info, SettingTone.Neutral) { go(Place.Licenses) } },
+        { Outside(it, R.string.feedback, UiSymbol.Edit) { context.openWeb("$HOME/issues") } },
+        { Outside(it, R.string.privacy, UiSymbol.Shield) { context.openWeb("$HOME/blob/main/PRIVACY.md") } },
+    )
     if (isChoosing) PowerPanel(listensFirst, { settings.listensFirst = it; listensFirst = it }) { isChoosing = false }
 }
 
@@ -185,6 +199,13 @@ private fun Setting(position: GroupPosition, name: Int, about: String?, symbol: 
         }))
 }
 
+private const val HOME = "https://github.com/gregmking/modemade-search"
+
+/** Leads to a page on the web. */
+@Composable
+private fun Outside(position: GroupPosition, name: Int, symbol: UiSymbol, onClick: () -> Unit) =
+    AppListRow(stringResource(name), leading = { AppSettingIcon(symbol, SettingTone.Neutral) }, trailing = { AppSymbol(UiSymbol.OpenLink) }, groupPosition = position, onClick = onClick)
+
 private fun isAssistant(context: Context) = context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
 
 @Composable
@@ -216,14 +237,19 @@ private fun WishesPage(settings: Settings, kept: String?, onSaved: (String) -> U
 /** They go along with each question. The message about it has the number too. */
 private const val LONGEST = 1000
 
+/** Of what is in the app from others: the skin's fonts and icons, and what it asks the web with. */
+internal val licenses: List<Pair<String, (Context) -> String>> = skinLicenses + ("OkHttp, Okio, kotlinx.coroutines" to { context: Context ->
+    context.resources.openRawResource(R.raw.license_apache_2_0).bufferedReader().use { it.readText() }
+})
+
 @Composable
 private fun LicensesPage(open: (Int) -> Unit, back: () -> Unit) = AppPage(stringResource(R.string.licenses), stringResource(R.string.back), back) {
-    AppRowGroup(*skinLicenses.mapIndexed<Pair<String, *>, GroupRow> { index, (name, _) -> { AppListRow(name, onClick = { open(index) }, groupPosition = it) } }.toTypedArray())
+    AppRowGroup(*licenses.mapIndexed<Pair<String, *>, GroupRow> { index, (name, _) -> { AppListRow(name, onClick = { open(index) }, groupPosition = it) } }.toTypedArray())
 }
 
 @Composable
 private fun LicensePage(index: Int, back: () -> Unit) {
     val context = LocalContext.current
-    val (name, read) = skinLicenses[index]
+    val (name, read) = licenses[index]
     AppPage(name, stringResource(R.string.back), back) { AppText(remember(index) { read(context) }, Modifier.padding(horizontal = Modemade.tokens.spacing.textInset), TextRole.Supporting) }
 }

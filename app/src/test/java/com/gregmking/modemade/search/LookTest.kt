@@ -46,8 +46,8 @@ class LookTest {
         assertEquals("${skinName}Skin".lowercase(), SelectedSkin::class.java.simpleName.lowercase())
 
     @Test fun `every license can be read`() {
-        assertTrue(skinLicenses.isNotEmpty())
-        for ((name, read) in skinLicenses) assertTrue(name, read(context).length > 500)
+        assertTrue(licenses.isNotEmpty())
+        for ((name, read) in licenses) assertTrue(name, read(context).length > 500)
     }
 
     @Test fun `the icon stays inside what every launcher shows`() {

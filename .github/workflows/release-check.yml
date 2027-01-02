@@ -27,3 +27,5 @@ jobs:
       - uses: ./modemade-ui/.github/actions/release-check
         with:
           application-id: com.gregmking.modemade.search
+          options: >-
+            --notice app/src/main/res/raw/license_apache_2_0.txt
