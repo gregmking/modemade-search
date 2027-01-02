@@ -34,7 +34,7 @@ class BaselineProfileGenerator {
     fun journeys() = rule.collect(packageName = PACKAGE, includeInStartupProfile = false) {
         openPanel()
         expect(tap(By.desc("Settings"))) { "The panel has no way to Settings" }
-        for (page in listOf("Your instructions", "Search provider", "Licenses")) {
+        for (page in listOf("Your instructions", "Search provider", "Open-source licenses")) {
             expect(tap(By.text(page))) { "$page isn't there" }
             expect(device.wait(Until.gone(By.text(LAST)), 5_000)) { "$page didn't open" }
             settle()
