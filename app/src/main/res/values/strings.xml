@@ -159,7 +159,9 @@
     <string name="provider">Search provider</string>
     <string name="connected">Connected</string>
     <string name="not_connected">Not connected</string>
-    <string name="licenses">Licenses</string>
+    <string name="licenses">Open-source licenses</string>
+    <string name="feedback">Send feedback</string>
+    <string name="privacy">Privacy policy</string>
 
     <!-- Who answers -->
     <string name="choice_title">Choose who answers</string>

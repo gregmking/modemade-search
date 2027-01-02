@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <drawable name="ic_search">@drawable/modemade_ic_search</drawable>
-    <drawable name="ic_launcher_background">@android:color/white</drawable>
 </resources>
